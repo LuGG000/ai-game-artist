@@ -67,6 +67,12 @@ from gameart.blender import measure
 measure.measure_object(bpy.data.objects["SM_Crate_01"])
 ```
 
+## UV pipeline
+
+`run.py -- uv --object SM_Crate_01 --steps seams,unwrap,density,pack,lightmap --profile art-profile.json --save out.blend`
+marks seams, unwraps, scales every island to a texel density, packs with a pixel margin and makes lightmap UVs; every
+value comes from an argument or the profile's `uv` settings. See `docs/uv.md`.
+
 ## Crate example
 
 ```

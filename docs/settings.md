@@ -45,3 +45,18 @@ The first level is the name of the tool area. Each tool lists its keys here when
 
 | Key | Type | Meaning | Used by |
 |---|---|---|---|
+| `uv.seams.from_sharp` | boolean | Mark edges that are marked sharp as UV seams | `uv` (`--seams-from-sharp`) |
+| `uv.seams.from_material_borders` | boolean | Mark edges between faces of different materials as UV seams | `uv` (`--seams-from-material-borders`) |
+| `uv.seams.angle` | number | Degrees; also mark edges whose faces enclose a greater angle. Optional: without it no edge is marked for its angle | `uv` (`--seams-angle`) |
+| `uv.seams.clear` | boolean | Remove the existing seams before marking. Optional: without it they stay | `uv` (`--seams-clear`) |
+| `uv.unwrap.method` | string | `angle_based`, `conformal`, `minimum_stretch` or `smart_project` | `uv` (`--unwrap-method`) |
+| `uv.unwrap.angle` | number | Degrees; the angle limit of `smart_project`, required for that method | `uv` (`--unwrap-angle`) |
+| `uv.texel_density` | number | Pixels per metre every UV island is scaled to | `uv` (`--texel-density`) |
+| `uv.texture_size` | number | Side of the square texture in pixels that texel density and padding refer to | `uv` (`--texture-size`) |
+| `uv.padding_pixels` | number | Pixels between packed islands and between islands and the border, at `uv.texture_size` | `uv` (`--padding-pixels`) |
+| `uv.pack.rotate` | boolean | Islands may turn by multiples of 90 degrees while packing | `uv` (`--pack-rotate`) |
+| `uv.pack.keep_scale` | boolean | Pack without changing island sizes. Optional: without it the scale is kept exactly when a density step ran earlier in the same command | `uv` (`--pack-keep-scale`) |
+| `uv.lightmap.layer` | string | Name of the second UV layer for lightmaps | `uv` (`--lightmap-layer`), `measure` |
+| `uv.lightmap.padding_pixels` | number | Pixels between lightmap islands and to the border, at `uv.lightmap.texture_size` | `uv` (`--lightmap-padding-pixels`) |
+| `uv.lightmap.texture_size` | number | Side of the lightmap in pixels | `uv` (`--lightmap-texture-size`) |
+| `uv.trims` | list | Trim sheet entries `{"material": "M_Trim_Wood", "rect": [u_min, v_min, u_max, v_max], "fit": "height"}`; `fit` is `height`, `width` or `stretch` | `uv` (`--trims`, a JSON list) |
