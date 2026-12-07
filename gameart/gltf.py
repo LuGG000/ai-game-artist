@@ -60,7 +60,7 @@ def measure(path, validator=None):
 
     triangles = vertices = meshes = primitives = uv_sets_max = 0
     used_materials = set()
-    has_tangents = has_vertex_colors = False
+    with_tangents = with_vertex_colors = 0
     box = None
     for node, world in scene_nodes:
         if "mesh" not in node:
@@ -75,8 +75,8 @@ def measure(path, validator=None):
             if "material" in primitive:
                 used_materials.add(primitive["material"])
             uv_sets_max = max(uv_sets_max, sum(name.startswith("TEXCOORD_") for name in attributes))
-            has_tangents = has_tangents or "TANGENT" in attributes
-            has_vertex_colors = has_vertex_colors or "COLOR_0" in attributes
+            with_tangents += "TANGENT" in attributes
+            with_vertex_colors += "COLOR_0" in attributes
             if "min" in position and "max" in position:
                 box = _extend_box(box, _world_corners(world, position["min"], position["max"]))
 
@@ -99,8 +99,8 @@ def measure(path, validator=None):
         "animations": len(document.get("animations", [])),
         "skins": len(document.get("skins", [])),
         "uv_sets_max": uv_sets_max,
-        "has_tangents": has_tangents,
-        "has_vertex_colors": has_vertex_colors,
+        "has_tangents": 0 < primitives == with_tangents,
+        "has_vertex_colors": 0 < primitives == with_vertex_colors,
         "extensions_used": document.get("extensionsUsed", []),
         "extensions_required": document.get("extensionsRequired", []),
         "file_size_bytes": path.stat().st_size,
