@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schema/art-profile.schema.json",
+  "name": "smoke-test",
+  "description": "Example only: rules for the end-to-end test crate. No game inherits from this file.",
+  "classes": {
+    "test_prop": {
+      "match": "SM_*",
+      "rules": {
+        "name": { "pattern": "SM_[A-Z][A-Za-z0-9]*_[0-9]{2}" },
+        "triangles": { "min": 500, "max": 1500 },
+        "materials": { "max": 1 },
+        "ngons": { "max": 0, "severity": "warn" },
+        "non_manifold_edges": { "max": 0 },
+        "bounds_max": { "min": 0.99, "max": 1.01, "note": "The test crate is one metre." },
+        "pivot_to_lowest_point": { "min": -0.001, "max": 0.001, "note": "Origin at the base." }
+      }
+    }
+  }
+}

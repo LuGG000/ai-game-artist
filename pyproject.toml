@@ -1,0 +1,13 @@
+[project]
+name = "gameart"
+version = "0.1.0"
+description = "Measure 3D game assets and judge them against a per-game art profile"
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+
+[dependency-groups]
+dev = ["pytest>=8", "jsonschema>=4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

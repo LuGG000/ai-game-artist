@@ -1,0 +1,172 @@
+"""Load a game's art profile and judge measurements against it.
+
+The tools only measure. Every limit comes from the profile; without a profile nothing is judged.
+Standard library only, so it also runs inside Blender's Python.
+"""
+import fnmatch
+import json
+import re
+from pathlib import Path
+
+SEVERITIES = ("error", "warn", "off")
+CONSTRAINTS = ("min", "max", "equals", "allowed", "pattern")
+RULE_KEYS = CONSTRAINTS + ("severity", "note")
+
+
+class ProfileError(ValueError):
+    """The profile is malformed or cannot be applied to the asset."""
+
+
+def merge(base, override):
+    """Deep-merge two dicts; lists and scalars of the override replace those of the base."""
+    merged = dict(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def load_profile(path):
+    """Read a profile file and merge it over the profile it extends."""
+    return _load_profile(Path(path).resolve(), ())
+
+
+def _load_profile(path, seen):
+    if path in seen:
+        raise ProfileError(f"Profile '{path}' extends itself")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ProfileError(f"Cannot read profile '{path}': {error}") from error
+    parent = data.pop("extends", None)
+    if parent is None:
+        return data
+    return merge(_load_profile((path.parent / parent).resolve(), seen + (path,)), data)
+
+
+def resolve_rules(profile, asset, class_name=None, target=None):
+    """Return (class name, rules) for an asset: class chain, then target, then matching overrides."""
+    classes = profile.get("classes", {})
+    overrides = list(profile.get("overrides", []))
+    if target is not None:
+        targets = profile.get("targets", {})
+        if target not in targets:
+            raise ProfileError(f"Unknown target '{target}'; the profile defines {sorted(targets)}")
+        classes = merge(classes, targets[target].get("classes", {}))
+        overrides += targets[target].get("overrides", [])
+
+    if class_name is None:
+        class_name = next(
+            (name for name, entry in classes.items() if fnmatch.fnmatchcase(asset, entry.get("match", ""))), None
+        )
+        if class_name is None:
+            raise ProfileError(f"No class matches asset '{asset}'; name one of {sorted(classes)}")
+    rules = _class_rules(classes, class_name, ())
+    for override in overrides:
+        if fnmatch.fnmatchcase(asset, override["match"]):
+            rules = merge(rules, override.get("rules", {}))
+    for rule_id, rule in rules.items():
+        _check_rule(rule_id, rule)
+    return class_name, rules
+
+
+def _class_rules(classes, name, seen):
+    if name not in classes:
+        raise ProfileError(f"Unknown class '{name}'; the profile defines {sorted(classes)}")
+    if name in seen:
+        raise ProfileError(f"Class '{name}' extends itself")
+    entry = classes[name]
+    rules = entry.get("rules", {})
+    if "extends" in entry:
+        rules = merge(_class_rules(classes, entry["extends"], seen + (name,)), rules)
+    return rules
+
+
+def _check_rule(rule_id, rule):
+    unknown = sorted(set(rule) - set(RULE_KEYS))
+    if unknown:
+        raise ProfileError(f"Rule '{rule_id}' has unknown keys {unknown}; allowed are {list(RULE_KEYS)}")
+    if rule.get("severity", "error") not in SEVERITIES:
+        raise ProfileError(f"Rule '{rule_id}' has severity '{rule['severity']}'; allowed are {list(SEVERITIES)}")
+    if not any(key in rule for key in CONSTRAINTS) and rule.get("severity") != "off":
+        raise ProfileError(f"Rule '{rule_id}' has no constraint; use one of {list(CONSTRAINTS)}")
+
+
+def _satisfies(value, rule):
+    if "min" in rule and not value >= rule["min"]:
+        return False
+    if "max" in rule and not value <= rule["max"]:
+        return False
+    if "equals" in rule and value != rule["equals"]:
+        return False
+    if "allowed" in rule and value not in rule["allowed"]:
+        return False
+    if "pattern" in rule and re.fullmatch(rule["pattern"], value) is None:
+        return False
+    return True
+
+
+def evaluate(measurements, rules):
+    """Judge measurements against resolved rules. A list value passes when every element passes."""
+    results = []
+    for rule_id, rule in rules.items():
+        severity = rule.get("severity", "error")
+        if severity == "off":
+            continue
+        result = {
+            "id": rule_id,
+            "constraint": {key: rule[key] for key in CONSTRAINTS if key in rule},
+            "severity": severity,
+        }
+        if rule_id in measurements:
+            value = measurements[rule_id]
+            elements = value if isinstance(value, list) else [value]
+            result["value"] = value
+            try:
+                passed = all(_satisfies(element, rule) for element in elements)
+            except TypeError as error:
+                raise ProfileError(f"Rule '{rule_id}' does not fit the measured value {value!r}: {error}") from error
+            result["status"] = "pass" if passed else "fail"
+        else:
+            result["status"] = "not_measured"
+        if "note" in rule:
+            result["note"] = rule["note"]
+        results.append(result)
+    return results
+
+
+def build_report(asset, source, measurements, profile=None, class_name=None, target=None):
+    """Combine measurements with the profile's verdict. Without a profile the report only measures."""
+    report = {
+        "asset": asset,
+        "source": source,
+        "profile": None,
+        "class": None,
+        "target": target,
+        "measurements": measurements,
+        "rules": [],
+        "errors": 0,
+        "warnings": 0,
+        "not_measured": 0,
+        "passed": None,
+    }
+    if profile is None:
+        return report
+
+    class_name, rules = resolve_rules(profile, asset, class_name, target)
+    results = evaluate(measurements, rules)
+    failed = [result for result in results if result["status"] == "fail"]
+    report.update(
+        {
+            "profile": profile.get("name"),
+            "class": class_name,
+            "rules": results,
+            "errors": sum(result["severity"] == "error" for result in failed),
+            "warnings": sum(result["severity"] == "warn" for result in failed),
+            "not_measured": sum(result["status"] == "not_measured" for result in results),
+        }
+    )
+    report["passed"] = report["errors"] == 0
+    return report
