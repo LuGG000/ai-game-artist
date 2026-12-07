@@ -5,7 +5,9 @@ import subprocess
 
 import pytest
 
-from blender_run import BLENDER, MODEL_CRATE, SCRIPTS, UNITY_EXPORT_PROFILE, VALIDATOR, run_blender, run_tool
+from blender_run import (
+    BLENDER, MODEL_CRATE, SCRIPTS, SMOKE_TEST_PROFILE, UNITY_EXPORT_PROFILE, VALIDATOR, run_blender, run_tool,
+)
 from gameart import gltf
 
 pytestmark = pytest.mark.skipif(not BLENDER, reason="GAMEART_BLENDER is not set")
@@ -106,8 +108,10 @@ def test_a_saved_file_carries_the_levels_into_the_next_command(cases, tmp_path):
     )
 
     measured, _ = run_tool(saved, "measure", "--object", "Ico")
+    whole, _ = run_tool(saved, "measure", "--object", "Ico", "--all-levels")
 
-    assert measured["measurements"]["triangles"] == 1280 + 640
+    assert measured["measurements"]["triangles"] == 1280
+    assert whole["measurements"]["triangles"] == 1280 + 640
 
 
 def test_levels_with_another_name_pattern_are_found_again_by_collision_and_export(crate, tmp_path):
@@ -319,3 +323,43 @@ def test_lods_collision_and_sockets_are_exported_under_one_root(crate, tmp_path)
     if VALIDATOR:
         report = json.loads(subprocess.run([VALIDATOR, "-o", result["path"]], capture_output=True, text=True).stdout)
         assert report["issues"]["numErrors"] == 0
+
+
+@pytest.fixture(scope="session")
+def crate_asset(crate, tmp_path_factory):
+    """The crate with two LOD levels, a hull and a socket; the numbers of what `prepare_crate_asset.py` built."""
+    blend = tmp_path_factory.mktemp("crate_asset") / "crate_asset.blend"
+    completed = run_blender(SCRIPTS / "prepare_crate_asset.py", "--output", blend, blend=crate)
+    return blend, state_from(completed, "prepared")
+
+
+def test_measuring_an_asset_with_levels_gives_level_0_under_the_name_of_the_root(crate_asset):
+    blend, prepared = crate_asset
+
+    result, _ = run_tool(blend, "measure", "--object", "SM_Crate_01")
+
+    assert result["measurements"]["name"] == "SM_Crate_01"
+    assert result["measurements"]["triangles"] == prepared["lod_triangles"][0] == 780
+    assert "lod_level" not in result["measurements"]
+
+
+def test_all_levels_measures_the_sum_of_the_levels_and_the_collision_mesh(crate_asset):
+    blend, prepared = crate_asset
+
+    result, _ = run_tool(blend, "measure", "--object", "SM_Crate_01", "--all-levels")
+
+    assert result["measurements"]["name"] == "SM_Crate_01"
+    assert result["measurements"]["triangles"] == sum(prepared["lod_triangles"]) + prepared["collision_triangles"]
+
+
+def test_a_level_measured_directly_has_the_name_of_its_root_and_passes_the_name_rule(crate_asset):
+    blend, prepared = crate_asset
+
+    level_0, _ = run_tool(blend, "measure", "--object", "SM_Crate_01_LOD0", "--profile", SMOKE_TEST_PROFILE)
+    level_1, _ = run_tool(blend, "measure", "--object", "SM_Crate_01_LOD1")
+
+    assert level_0["passed"] is True
+    assert level_0["asset"] == "SM_Crate_01"
+    assert (level_0["measurements"]["name"], level_0["measurements"]["lod_level"]) == ("SM_Crate_01", 0)
+    assert (level_1["measurements"]["name"], level_1["measurements"]["lod_level"]) == ("SM_Crate_01", 1)
+    assert level_1["measurements"]["triangles"] == prepared["lod_triangles"][1]

@@ -7,8 +7,9 @@ The same id means the same thing in every source, so one rule can be checked in 
 
 | Id | Type | Meaning | Sources |
 |---|---|---|---|
-| `name` | string | Asset name | blender, gltf, unity |
-| `triangles` | integer | Triangle count after triangulation. In Unity: summed over every mesh instance of the object, all LOD levels included | blender, gltf, unity |
+| `name` | string | Asset name. Blender: the name of the asset root, also when a LOD level is measured directly (then `lod_level` is its index) | blender, gltf, unity |
+| `lod_level` | integer | Index of the LOD level that was measured directly; only present then | blender |
+| `triangles` | integer | Triangle count after triangulation. In Unity: summed over every mesh instance of the object, all LOD levels included. In Blender, an asset root with LOD levels gives level 0 only, collision objects left out; `measure --all-levels` sums every level and the collision objects, as the exported file holds them | blender, gltf, unity |
 | `vertices` | integer | Vertex count as stored by the source; differs between Blender and exported files because seams split vertices | blender, gltf, unity |
 | `faces` | integer | Face count before triangulation | blender |
 | `quads` | integer | Faces with exactly four vertices | blender |

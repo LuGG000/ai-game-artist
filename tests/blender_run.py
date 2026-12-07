@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RUN = ROOT / "gameart" / "blender" / "run.py"
 SCRIPTS = ROOT / "tests" / "blender"
 MODEL_CRATE = ROOT / "examples" / "crate" / "model_crate.py"
+SMOKE_TEST_PROFILE = ROOT / "profiles" / "examples" / "smoke-test.json"
 UNITY_EXPORT_PROFILE = ROOT / "profiles" / "examples" / "unity-export.json"
 GODOT_EXPORT_PROFILE = ROOT / "profiles" / "examples" / "godot-export.json"
 UNREAL_EXPORT_PROFILE = ROOT / "profiles" / "examples" / "unreal-export.json"

@@ -23,6 +23,14 @@ suffix `_LOD<n>`, so use `{name}_LOD{index}` for Unity. Other engines read other
 whole asset to one file (`docs/export.md`): one root node, the levels, the collision mesh and the sockets below it.
 Build the LOD levels first, then collision and sockets. Every tool accepts the root, a level or the plain mesh.
 
+**Measuring an asset with levels.** `measure` measures what the asset looks like: for a root with levels that is
+level 0, with the other levels and the collision objects left out, so `triangles` is the triangle count of level 0
+and `name` is the name of the root. A level object measured directly also reports the name of its root, so the
+profile's `name` rule applies to it, and adds `lod_level`, its index. `measure --all-levels` measures the whole
+asset instead: the sum of all levels and the collision objects, which is what the exported file holds (`export`
+verifies against that sum). In Python this is `measure_object(obj, as_asset=True)`; without the argument the object
+and everything below it is measured.
+
 ## LOD levels: `lod`
 
 ```
