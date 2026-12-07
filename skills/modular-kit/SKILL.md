@@ -18,7 +18,8 @@ in memory only: add `--save snapped.blend` to `kit-snap` to keep the result and 
 ## Steps
 
 1. Measure the pieces and the seams that matter. Name each pair as `A:SIDE:B`, where B is placed against the side
-   (`+x -x +y -y +z -z`) of A:
+   (`+x -x +y -y +z -z`) of A. Add `@90` (a multiple of 90 degrees) to turn B about the vertical axis first, for
+   example `SM_Corner_A:+y:SM_Wall_A@90` for the second leg of a corner; no rotated copy is needed:
    ```
    kit-check --object SM_Wall_A --object SM_Wall_B --neighbour SM_Wall_A:+x:SM_Wall_B --profile art-profile.json
    ```

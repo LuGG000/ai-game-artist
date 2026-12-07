@@ -40,7 +40,8 @@ SEAM_CHUNK = 1 << 20  # Upper bound of sample-segment pairs tested at once; keep
 
 SIDES = tuple(f"{sign}{axis}" for axis in "xyz" for sign in "-+")
 OPPOSITE = {side: ("+" if side[0] == "-" else "-") + side[1] for side in SIDES}
-NEIGHBOUR = re.compile(r"(.+):([+-][xyz]):(.+)")
+NEIGHBOUR = re.compile(r"(.+):([+-][xyz]):(.+?)(?:@(-?\d+))?")
+TURN_STEP_DEGREES = 90  # A neighbour can be turned about the vertical axis in steps of this.
 
 
 class _Piece(NamedTuple):
@@ -76,7 +77,7 @@ class _Border(NamedTuple):
     vertices: np.ndarray  # indices of the vertices on the plane
     edges: np.ndarray  # (N, 2) vertex indices of the edges that outline the piece on the plane
     faces: np.ndarray  # faces that continue across the plane and touch one of those edges
-    normals: np.ndarray  # (V, 3) shading normal of every vertex from the faces that continue across the plane
+    corners: np.ndarray  # face corners at the vertices on the plane that belong to faces continuing across it
 
 
 def _number(value):
@@ -221,16 +222,26 @@ def _border(piece, side):
     in_plane_faces = np.bincount(piece.corner_edge[~continuing], minlength=len(piece.edges))
     outline = on_plane[piece.edges].all(axis=1) & (in_plane_faces < 2)  # an edge inside a flat face has two
 
-    normals = np.zeros((len(piece.points), 3))
-    np.add.at(normals, piece.corner_vert[continuing], piece.normals[continuing])
-    length = np.linalg.norm(normals, axis=1, keepdims=True)
-    normals = np.divide(normals, length, out=np.zeros_like(normals), where=length > 0)
     return _Border(
         vertices=np.flatnonzero(on_plane),
         edges=piece.edges[outline],
         faces=np.unique(face_of_corner[continuing & outline[piece.corner_edge]]),
-        normals=normals,
+        corners=np.flatnonzero(continuing & on_plane[piece.corner_vert]),
     )
+
+
+def _corner_normals(piece, border):
+    """{vertex: (N, 3) shading normals} of the corners that border.corners has at each vertex of the border."""
+    vertices = piece.corner_vert[border.corners]
+    order = np.argsort(vertices, kind="stable")
+    found, starts = np.unique(vertices[order], return_index=True)
+    return dict(zip(found.tolist(), np.split(piece.normals[border.corners[order]], starts[1:])))
+
+
+def _shading_angle(normals, others):
+    """Largest angle in degrees, over the normals, to the closest of the other normals."""
+    cosine = np.clip(normals @ others.T, -1.0, 1.0).max(axis=1)
+    return float(np.degrees(np.arccos(cosine)).max())
 
 
 def _match(points, border, other_points, other_border):
@@ -280,19 +291,26 @@ def _face_texel_density(piece, border, texture_size):
     return float(np.average(np.sqrt(uv / np.maximum(world, np.finfo(np.float64).tiny)), weights=world)) * texture_size
 
 
-def measure_kit_seam(piece_a, piece_b, side, tolerance, texture_size=None):
+def measure_kit_seam(piece_a, piece_b, side, tolerance, texture_size=None, rotation_degrees=0):
     """Return the `kit_seam_*` measurements of a copy of piece_b placed against the `side` of piece_a.
 
-    side: `+x`, `-x`, `+y`, `-y`, `+z` or `-z`. B is moved so that its facing bounding plane meets that of A and its
-    minimum corner is level with the one of A on the other two axes; no object is changed. tolerance: how far two
-    border vertices may be apart and still meet. texture_size: pixels, for `kit_seam_texel_density_ratio`.
-    Ids that cannot be measured are left out, see docs/measurements.md.
+    side: `+x`, `-x`, `+y`, `-y`, `+z` or `-z`. B is turned about the vertical (z) axis by rotation_degrees, a
+    multiple of 90, then moved so that its facing bounding plane meets that of A and its minimum corner is level with
+    the one of A on the other two axes; no object is changed. tolerance: how far two border vertices may be apart and
+    still meet. texture_size: pixels, for `kit_seam_texel_density_ratio`. Ids that cannot be measured are left out,
+    see docs/measurements.md.
     """
     if side not in SIDES:
         raise ValueError(f"Side must be one of {list(SIDES)}, not {side!r}")
     tolerance = _check_tolerance("tolerance", tolerance)
+    turns, remainder = divmod(rotation_degrees, TURN_STEP_DEGREES)
+    if remainder:
+        raise ValueError(f"A neighbour turns in steps of {TURN_STEP_DEGREES} degrees, not by {rotation_degrees}")
+    cosine, sine = ((1, 0), (0, 1), (-1, 0), (0, -1))[turns % 4]
+    turn = np.array([[cosine, -sine, 0], [sine, cosine, 0], [0, 0, 1]])
     with cli.restored_selection():
         a, b = _read_piece(piece_a), _read_piece(piece_b)
+    b = b._replace(points=b.points @ turn.T, normals=b.normals @ turn.T)
 
     axis, upper = "xyz".index(side[1]), side[0] == "+"
     a_low, a_high = a.bounds()
@@ -314,14 +332,16 @@ def measure_kit_seam(piece_a, piece_b, side, tolerance, texture_size=None):
         ))
 
     angles = []
-    for vertices, matched, others, own, other in (
-        (border_a.vertices, ~unmatched_a, border_b.vertices[in_b], border_a, border_b),
-        (border_b.vertices, ~unmatched_b, border_a.vertices[in_a], border_b, border_a),
+    for own, own_border, matched, other, other_border, others in (
+        (a, border_a, ~unmatched_a, b, border_b, border_b.vertices[in_b]),
+        (b, border_b, ~unmatched_b, a, border_a, border_a.vertices[in_a]),
     ):
-        first, second = own.normals[vertices[matched]], other.normals[others[matched]]
-        measurable = (np.linalg.norm(first, axis=1) > 0) & (np.linalg.norm(second, axis=1) > 0)
-        cosine = np.clip((first * second).sum(axis=1)[measurable], -1.0, 1.0)
-        angles.extend(np.degrees(np.arccos(cosine)))
+        normals, other_normals = _corner_normals(own, own_border), _corner_normals(other, other_border)
+        angles.extend(
+            _shading_angle(normals[vertex], other_normals[match])
+            for vertex, match in zip(own_border.vertices[matched].tolist(), others[matched].tolist())
+            if vertex in normals and match in other_normals
+        )
     if angles:
         measurements["kit_seam_normal_angle_max_degrees"] = _number(max(angles))
 
@@ -394,8 +414,9 @@ def add_command(commands):
     check = commands.add_parser("kit-check", help="Measure kit pieces and the seams between neighbouring pieces")
     cli.add_object_arguments(check)
     check.add_argument(
-        "--neighbour", action="append", default=[], metavar="A:SIDE:B",
-        help="Measure the seam of B placed on the side (+x, -x, +y, -y, +z, -z) of A, e.g. SM_Wall_A:+x:SM_Wall_B",
+        "--neighbour", action="append", default=[], metavar="A:SIDE:B[@DEGREES]",
+        help="Measure the seam of B placed on the side (+x, -x, +y, -y, +z, -z) of A, e.g. SM_Wall_A:+x:SM_Wall_B; "
+        "B[@90] turns B about the vertical axis by a multiple of 90 degrees first",
     )
     check.add_argument("--seam-class", help="Asset class whose rules judge the seams; default: like the pieces")
     check.add_argument(
@@ -457,8 +478,11 @@ def _check_command(args):
     for text in args.neighbour:
         found = NEIGHBOUR.fullmatch(text)
         if found is None:
-            raise ValueError(f"--neighbour expects A:SIDE:B with SIDE one of {list(SIDES)}, got '{text}'")
-        neighbours.append(found.groups())
+            raise ValueError(
+                f"--neighbour expects A:SIDE:B or A:SIDE:B@DEGREES with SIDE one of {list(SIDES)}, got '{text}'"
+            )
+        name_a, side, name_b, rotation = found.groups()
+        neighbours.append((name_a, side, name_b, int(rotation or 0)))
 
     documents = []
     for obj in cli.select_objects(args):
@@ -471,13 +495,16 @@ def _check_command(args):
             cli.option(args.border_band, settings, "kit", "border_band"),
         )
         documents.append(_document(obj.name, measurements, profile, args.asset_class, args))
-    for name_a, side, name_b in neighbours:
+    for name_a, side, name_b, rotation in neighbours:
         settings = _settings(args, name_a)
         texture_size = args.texture_size or settings.get("uv", {}).get("texture_size")
         tolerance = cli.option(args.tolerance, settings, "kit", "tolerance")
-        measurements = measure_kit_seam(_object(name_a), _object(name_b), side, tolerance, texture_size)
+        measurements = measure_kit_seam(
+            _object(name_a), _object(name_b), side, tolerance, texture_size, rotation
+        )
+        turned = f"@{rotation}" if rotation else ""
         documents.append(_document(
-            f"{name_a}|{side}|{name_b}", measurements, profile, args.seam_class or args.asset_class, args
+            f"{name_a}|{side}|{name_b}{turned}", measurements, profile, args.seam_class or args.asset_class, args
         ))
     return _finish(args, documents)
 

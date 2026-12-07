@@ -119,10 +119,40 @@ def test_a_border_vertex_pushed_1_cm_into_the_face_is_the_gap(cases):
 def test_a_flat_shaded_wall_next_to_a_smooth_one_has_a_shading_seam(cases):
     measurements = seam(cases, "Wall_Ok", "-x", "Wall_Smooth")
 
-    # At a corner the smooth normal is (+-1, -1, 1) / sqrt(3), the flat one (0, -1, 1) / sqrt(2): cos = 2 / sqrt(6).
-    assert measurements["kit_seam_normal_angle_max_degrees"] == pytest.approx(math.degrees(math.acos(2 / math.sqrt(6))),
+    # At a corner the smooth normal is (+-1, -1, 1) / sqrt(3); the flat wall has the corner normals (0, 0, 1) and
+    # (0, -1, 0) of the two faces that continue across the plane, and each is at cos = 1 / sqrt(3) to it.
+    assert measurements["kit_seam_normal_angle_max_degrees"] == pytest.approx(math.degrees(math.acos(1 / math.sqrt(3))),
                                                                               abs=1e-3)
     assert measurements["kit_seam_unmatched_vertices"] == 0
+
+
+def test_flat_walls_have_no_shading_seam_whatever_their_triangulation(cases):
+    for side in ("-x", "+x"):
+        measurements = seam(cases, "Wall_Ok", side, "Wall_Tri")
+
+        assert measurements["kit_seam_unmatched_vertices"] == 0, side
+        assert measurements["kit_seam_normal_angle_max_degrees"] == pytest.approx(0.0, abs=1e-3), side
+    assert seam(cases, "Wall_Tri", "+x", "Wall_Tri")["kit_seam_normal_angle_max_degrees"] == pytest.approx(0.0, abs=1e-3)
+
+
+def test_a_neighbour_can_be_turned_about_the_vertical_axis_in_steps_of_90_degrees(cases):
+    turned = seam(cases, "Wall_Side", "+x", "Wall_Ok@90")
+
+    assert turned["kit_seam_unmatched_vertices"] == 0
+    assert turned["kit_seam_gap_max"] == pytest.approx(0.0, abs=PRECISION)
+    assert turned["kit_seam_normal_angle_max_degrees"] == pytest.approx(0.0, abs=1e-3)
+    assert seam(cases, "Wall_Side", "+x", "Wall_Ok@-90") == turned
+    assert seam(cases, "Wall_Side", "+x", "Wall_Ok@270") == turned
+    assert seam(cases, "Wall_Side", "+x", "Wall_Ok")["kit_seam_unmatched_vertices"] > 0  # not turned: 0.25 m against 1 m
+    assert seam(cases, "Wall_Side", "+x", "Wall_Ok@180")["kit_seam_unmatched_vertices"] > 0
+
+
+def test_a_neighbour_turn_that_is_not_a_multiple_of_90_degrees_is_a_usage_error(cases):
+    _, completed = run_tool(
+        cases, "kit-check", "--object", "Wall_Ok", "--neighbour", "Wall_Side:+x:Wall_Ok@45", *PIECE_ARGS, expected_exit=2
+    )
+
+    assert "90" in completed.stderr
 
 
 def test_the_texel_density_ratio_compares_the_faces_along_the_border(cases):

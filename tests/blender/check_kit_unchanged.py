@@ -44,6 +44,7 @@ def main():
         kit.measure_kit_piece(objects[name], grid, tolerance, "base_center", 0.005)
     kit.measure_kit_seam(objects["Wall_Ok"], objects["Wall_Smooth"], "+x", tolerance)
     kit.measure_kit_seam(objects["Wall_Bump"], objects["Wall_Match"], "-z", tolerance, texture_size=1024)
+    kit.measure_kit_seam(objects["Wall_Side"], objects["Wall_Ok"], "+x", tolerance, rotation_degrees=90)
     print("state " + json.dumps({"before": before, "after": state()}), flush=True)
 
 
