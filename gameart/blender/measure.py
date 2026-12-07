@@ -633,7 +633,11 @@ def add_command(commands):
     parser = commands.add_parser("measure", help="Measure objects, optionally judge them against a profile")
     cli.add_object_arguments(parser)
     cli.add_profile_arguments(parser)
-    parser.add_argument("--texture-size", type=float, help="Texture side in pixels for the texel density")
+    parser.add_argument(
+        "--texture-size", type=float,
+        help="Texture side in pixels for the texel density; default: uv.texture_size of the profile, else the "
+        "largest image of the materials",
+    )
     parser.add_argument(
         "--lightmap-layer", help="UV layer measured as lightmap UV; default: uv.lightmap.layer of the profile settings"
     )
@@ -649,8 +653,10 @@ def _run_command(args):
     profile = profiles.load_profile(args.profile) if args.profile else None
     documents = []
     for obj in cli.select_objects(args):
-        lightmap_layer = args.lightmap_layer or _settings_layer(cli.load_settings(args, obj.name))
-        measurements = measure_object(obj, args.texture_size, lightmap_layer=lightmap_layer)
+        settings = cli.load_settings(args, obj.name)
+        lightmap_layer = args.lightmap_layer or _settings_layer(settings)
+        texture_size = args.texture_size or settings.get("uv", {}).get("texture_size")
+        measurements = measure_object(obj, texture_size, lightmap_layer=lightmap_layer)
         if profile is None:
             documents.append({"asset": obj.name, "source": cli.SOURCE, "measurements": measurements})
         else:

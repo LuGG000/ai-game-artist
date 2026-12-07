@@ -30,6 +30,7 @@ from typing import NamedTuple
 
 import bpy
 import numpy as np
+from io_scene_gltf2.blender.com import material_helpers
 
 from gameart import jobs
 from gameart import profile as profiles
@@ -38,7 +39,6 @@ from gameart.blender import cli
 SRGB = "sRGB"
 NON_COLOR = "Non-Color"
 GPU_DEVICE_TYPES = ("OPTIX", "CUDA")  # Tried in this order for device GPU.
-GLTF_OUTPUT_GROUP = "glTF Material Output"  # The node group the glTF exporter reads the occlusion texture from.
 ID_HUE_STEP = 0.6180339887498949  # Successive material slots get hues a golden-ratio step apart: always distinct.
 DECIMALS = 4  # Timings are rounded to this many decimals.
 CHANNELS = "rgba"
@@ -414,12 +414,12 @@ def _describe(output, options):
 
 
 def _gltf_output_group():
-    group = bpy.data.node_groups.get(GLTF_OUTPUT_GROUP)
-    if group is None:
-        group = bpy.data.node_groups.new(GLTF_OUTPUT_GROUP, "ShaderNodeTree")
-        group.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
-        group.nodes.new("NodeGroupInput")
-    return group
+    """The node group the glTF add-on reads the occlusion texture from.
+
+    The add-on builds it, so that its importer finds every socket it expects when it meets the group again.
+    """
+    name = material_helpers.get_gltf_node_name()
+    return bpy.data.node_groups.get(name) or material_helpers.create_settings_group(name)
 
 
 def build_baked_material(name, outputs):
