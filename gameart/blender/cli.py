@@ -60,4 +60,4 @@ def write_result(result, output=None):
     if output:
         Path(output).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     else:
-        print(STDOUT_PREFIX + json.dumps(result))
+        print(STDOUT_PREFIX + json.dumps(result), flush=True)  # Else Blender's exit message can join this line.
