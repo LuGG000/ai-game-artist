@@ -1,0 +1,20 @@
+{
+    "name": "LuGG.GameArt.Editor",
+    "rootNamespace": "LuGG.GameArt.Editor",
+    "references": [
+        "Unity.Pipeline.Attributes",
+        "Unity.Pipeline.Editor",
+        "Unity.Nuget.Newtonsoft-Json"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

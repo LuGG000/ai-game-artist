@@ -232,6 +232,18 @@ def test_material_attribute_and_extension_measurements(tmp_path):
     assert measurements["extensions_required"] == ["KHR_texture_transform"]
 
 
+def test_tangents_and_vertex_colors_must_be_on_every_primitive(tmp_path):
+    document, blob = geometry_document([{"name": "SM_Mixed_01", "mesh": 0}], [0])
+    primitives = document["meshes"][0]["primitives"]
+    primitives.append({"attributes": {"POSITION": 0, "TANGENT": 0, "COLOR_0": 0}})
+
+    measurements = gltf.measure(write_glb(tmp_path / "mixed.glb", document, blob))["measurements"]
+
+    assert measurements["primitives"] == 2
+    assert measurements["has_tangents"] is False
+    assert measurements["has_vertex_colors"] is False
+
+
 def test_triangle_strips_and_fans_count_triangles(tmp_path):
     document, blob = geometry_document([{"name": "SM_Strip_01", "mesh": 0}], [0], quad=True)
     primitive = document["meshes"][0]["primitives"][0]
