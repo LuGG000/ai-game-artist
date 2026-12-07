@@ -61,6 +61,10 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `export.fbx.apply_unit_scale` | boolean | FBX only: apply the scene's unit scale | export |
 | `export.fbx.mesh_smooth_type` | `OFF`, `FACE`, `EDGE`, `SMOOTH_GROUP` | FBX only: how smoothing is written | export |
 | `export.fbx.colors_type` | `NONE`, `SRGB`, `LINEAR` | FBX only, needed when `export.vertex_colors` is true | export |
+| `export.skinning` | boolean | Assets with an armature or an Armature modifier, glTF only (needed for them): write the skin and the joint weights | export |
+| `export.deform_bones_only` | boolean | Skinned assets: only the deform bones become joints (the exporter's option to export deformation bones only), needed for Rigify rigs | export |
+| `export.animations` | boolean | Skinned assets: export the actions of the armature as glTF animations | export |
+| `export.rest_position` | boolean | Skinned assets: write the skeleton in rest pose instead of the current pose; the verification measures the rest pose too | export |
 | `lod.method` | `collapse`, `planar`, `unsubdivide` | How the levels are made: edge collapse, dissolving flat faces, undoing subdivision | lod |
 | `lod.levels` | list of objects | One entry per level after LOD0: `{"ratio": 0.5}` or `{"triangles": 400}` for `collapse`, `{"angle": 5}` degrees for `planar`, `{"iterations": 1}` for `unsubdivide` | lod |
 | `lod.preserve_uv_seams` | boolean | `planar` only (needed there): do not dissolve across UV seams and UV borders. Not available for the other methods; a true value is an error | lod |
@@ -71,6 +75,19 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `collision.max_triangles` | integer | Triangle limit of a `decimated_hull`, at least 4; needed for that kind only | collision |
 | `pivot.origin` | `base_center`, `center`, `bounds_min` or `[x, y, z]` | Where the origin goes; `[x, y, z]` is a world position | pivot |
 | `sockets.pattern` | string | Glob on the names of the empties that count as sockets, e.g. `SOCKET_*` | sockets |
+| `rig.bones` | list of objects | The bones of `rig-build` in the object space of the mesh: `{"name", "head": [x, y, z], "tail": [x, y, z], "parent": name or null, "connected": bool, "deform": bool}`, all keys required | `rig-build` (`--bones`, a JSON file) |
+| `rig.roll` | `none` or a Calculate Roll type | Bones list only: `none` keeps every roll at 0; a type (`GLOBAL_POS_Z`, `POS_X`, ...) recalculates the roll of all bones. The types that need a viewport, the active bone or the cursor are refused | `rig-build` (`--roll`) |
+| `rig.armature_name` | string | Name pattern of the armature, `{name}` is the mesh, e.g. `{name}_Armature`; `rig-bind` finds the armature by it | `rig-build`, `rig-bind` (`--armature-name`, `--armature`) |
+| `rig.rigify.metarig` | string | Type of the Rigify metarig to add instead of a bones list: `human`, `basic_human`, `cat`, ... as the Add menu names it | `rig-build` (`--rigify-metarig`) |
+| `rig.rigify.fit` | `none`, `height` | `none` leaves the metarig where Blender adds it; `height` scales it uniformly to the height of the mesh, puts its feet at the lowest point of the mesh and its centre under the centre of the mesh | `rig-build` (`--rigify-fit`) |
+| `rig.rigify.generate` | boolean | Also generate the control rig from the metarig | `rig-build` (`--rigify-generate`) |
+| `rig.rigify.metarig_name` | string | Name pattern of the metarig when the rig is generated, `{name}` is the mesh; needed with `rig.rigify.generate` | `rig-build` |
+| `rig.bind.method` | `automatic_weights`, `envelope`, `empty_groups` | How `rig-bind` weights the mesh: bone heat, bone envelopes, or empty vertex groups for the deform bones | `rig-bind` (`--method`) |
+| `rig.bind.limit_influences` | integer | Optional: most bones per vertex, an engine constraint. `rig-bind` keeps the strongest N, `rig-check` counts the vertices above it | `rig-bind`, `rig-check` (`--limit-influences`, `--influence-limit`) |
+| `rig.bind.normalize` | boolean | Optional: make the deform weights of every vertex sum to 1 after binding | `rig-bind` (`--normalize`) |
+| `rig.bind.clean_threshold` | number, 0 to 1 | Optional: remove deform weights below this after binding | `rig-bind` (`--clean-threshold`) |
+| `rig.symmetry.axis`, `rig.symmetry.left`, `rig.symmetry.right` | `X`, `Y` or `Z`, and two strings | Optional, all three together: the mirror axis of the mesh and the suffixes of the left and right bones (`.L`, `.R`); without them `rig-check` leaves the symmetry ids out | `rig-check` (`--symmetry-axis`, `--symmetry-left`, `--symmetry-right`) |
+| `rig.test_poses` | list of objects | The poses of `rig-pose-test`: `{"name", "bones": {"BoneName": {"rotation_euler_degrees": [x, y, z]}}}` | `rig-pose-test` (`--poses`, a JSON file) |
 | `uv.seams.from_sharp` | boolean | Mark edges that are marked sharp as UV seams | `uv` (`--seams-from-sharp`) |
 | `uv.seams.from_material_borders` | boolean | Mark edges between faces of different materials as UV seams | `uv` (`--seams-from-material-borders`) |
 | `uv.seams.angle` | number | Degrees; also mark edges whose faces enclose a greater angle. Optional: without it no edge is marked for its angle | `uv` (`--seams-angle`) |

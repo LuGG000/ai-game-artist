@@ -16,6 +16,10 @@ Each command lives in the module that implements it; `run.py -- <command> --help
     reference-compare  Measure the silhouette of an object against a reference image (reference.py)
     reference-setup    Place reference images in the orthographic views (reference.py)
     retopo             Make a low-poly from a dense mesh with a recipe and measure the result (retopo.py)
+    rig-bind           Bind meshes to an armature and clean the weights (rig.py)
+    rig-build          Create the armature of a mesh from a bones list or a Rigify metarig (rig.py)
+    rig-check          Measure the bones and the weights of a rig (rig.py)
+    rig-pose-test      Deform a mesh in test poses and measure the result (rig.py)
     sockets            List the sockets of an asset (sockets.py)
     uv                 Mark seams, unwrap, set the texel density, pack and fit UV islands (uv.py)
 
@@ -42,6 +46,7 @@ from gameart.blender import measure  # noqa: E402
 from gameart.blender import pivot  # noqa: E402
 from gameart.blender import reference  # noqa: E402
 from gameart.blender import retopo  # noqa: E402
+from gameart.blender import rig  # noqa: E402
 from gameart.blender import sockets  # noqa: E402
 from gameart.blender import uv  # noqa: E402
 
@@ -55,6 +60,7 @@ COMMAND_MODULES = (
     pivot,
     reference,
     retopo,
+    rig,
     sockets,
     uv,
 )
