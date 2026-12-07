@@ -79,6 +79,13 @@ levels, collision meshes, pivots and sockets that travel with the asset (`docs/l
 `run.py -- reference-setup` and `reference-compare` place reference images and measure silhouette overlap. See
 `docs/diagnostics.md` and `docs/reference.md`.
 
+## Retopology
+
+`run.py -- retopo --object SM_Rock_High --recipe quadriflow --target-faces 1500 --name '{name}_low' --profile art-profile.json`
+builds a low-poly from a dense mesh with QuadriFlow, voxel remesh or collapse decimate, with optional shrinkwrap, normal
+transfer, merge and triangulate steps, and measures its deviation from the source; `run.py -- edge-flow` measures poles,
+edge loops, quad quality and the loops at joints. See `docs/retopo.md`.
+
 ## UV pipeline
 
 `run.py -- uv --object SM_Crate_01 --steps seams,unwrap,density,pack,lightmap --profile art-profile.json --save out.blend`
