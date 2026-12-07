@@ -1,0 +1,46 @@
+# ai-game-artist
+
+Tooling that lets an AI agent run a 3D game-asset loop on its own:
+build in Blender, check with numbers, bake, export glTF, import into Unity, review, fix.
+
+No limit is built in. Triangle budgets, texture sizes, naming and every other rule come from a per-game
+profile; without a profile the validators only measure.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `examples/crate/` | End-to-end test asset: model, bake, export, reference render, Unity import |
+| `tests/` | pytest tests |
+
+## Crate example
+
+```
+blender --background --factory-startup --python examples/crate/model_crate.py -- --output crate.blend
+blender --background --factory-startup crate.blend --python examples/crate/bake.py -- --output crate_baked.blend --textures-dir textures --size 1024 --samples 32
+blender --background --factory-startup crate_baked.blend --python examples/crate/export_glb.py -- --output SM_Crate_01.glb
+gltf_validator -o SM_Crate_01.glb
+unity command script run --file examples/crate/unity/CrateImport.cs --entry CrateImport.Import --args '["<absolute path>/SM_Crate_01.glb","Assets/Art/Crate/SM_Crate_01.glb",1.0]'
+```
+
+The bake runs headless because long jobs time out on the Blender MCP socket. `model_crate.build_crate()` can
+also be called in a live Blender.
+
+## Requirements
+
+Blender 5.3, Unity 6 with the Pipeline package and glTFast, glTF-Validator. Paths are passed in, nothing is
+expected on `PATH`.
+
+## Tests
+
+```
+set GAMEART_BLENDER=<path to blender.exe>
+set GAMEART_GLTF_VALIDATOR=<path to gltf_validator.exe>
+uv run --python 3.12 --no-project --with pytest pytest tests
+```
+
+Tests that need Blender or the validator are skipped when the variables are not set.
+
+## License
+
+GPL-3.0-or-later, see `LICENSE`.
