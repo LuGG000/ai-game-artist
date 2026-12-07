@@ -17,6 +17,8 @@ Each command lives in the module that implements it; `run.py -- <command> --help
     reference-compare  Measure the silhouette of an object against a reference image (reference.py)
     reference-setup    Place reference images in the orthographic views (reference.py)
     sockets            List the sockets of an asset (sockets.py)
+    tile-bake          Bake a material to a tileable texture set on a plane (tiling.py)
+    tile-check         Measure whether textures tile and write a 3 x 3 preview (tiling.py)
     uv                 Mark seams, unwrap, set the texel density, pack and fit UV islands (uv.py)
 
 A result goes to --output. Without it, it is printed to stdout as a single line that starts with "gameart " and
@@ -43,6 +45,7 @@ from gameart.blender import measure  # noqa: E402
 from gameart.blender import pivot  # noqa: E402
 from gameart.blender import reference  # noqa: E402
 from gameart.blender import sockets  # noqa: E402
+from gameart.blender import tiling  # noqa: E402
 from gameart.blender import uv  # noqa: E402
 
 COMMAND_MODULES = (
@@ -56,6 +59,7 @@ COMMAND_MODULES = (
     pivot,
     reference,
     sockets,
+    tiling,
     uv,
 )
 

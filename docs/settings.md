@@ -103,3 +103,4 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `bake.packing` | object | Channel-packed images: name to three or four entries, each a map id (`ao`, `metallic.r`) or a number | `bake`, optional |
 | `bake.fill` | object | Map id to the value (number, or 3 or 4 numbers) of texels no island covers | `bake`, optional |
 | `bake.uv_layer` | string | UV layer to bake onto; default the active one | `bake`, optional |
+| `tile.size_metres` | number, metres | World size one repeat of a tiling texture covers; the tile plane of `tile-bake` is this big. `tile-bake` also reads `bake.size`, `bake.samples`, `bake.maps`, `bake.image_format`, `bake.device`, `bake.packing`, `bake.fill` | `tile-bake` (`--tile-size-metres`) |

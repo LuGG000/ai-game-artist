@@ -110,6 +110,11 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `kit_seam_gap_max` | number | Largest distance in metres between the border profiles of two neighbouring pieces, see `modular-kits.md` | blender |
 | `kit_seam_normal_angle_max_degrees` | number | Largest angle between the shading normals of matched border vertices of two neighbours | blender |
 | `kit_seam_texel_density_ratio` | number | Texel density of the faces along the border, first piece over second; absent without UVs or a texture size | blender |
+| `tile_seam_error_x`, `tile_seam_error_y` | number | Mean absolute difference between the first and the last pixel column (row) over the mean absolute difference of neighbouring columns (rows) of an image: about 1 when the wrap-around step looks like any other, several times 1 for a seam; 1 for an image that does not vary along the axis. Hard-edged textures read high even when they tile, see `tiling-materials.md` | blender |
+| `tile_seam_max_step_x`, `tile_seam_max_step_y` | number | Largest absolute difference between a pixel of the first and the opposite pixel of the last column (row), values 0..1 | blender |
+| `tile_low_frequency_ratio` | number | Share of the variance of the grey image at up to 2 cycles per tile; 0 for a flat image | blender |
+| `tile_mean`, `tile_contrast` | number | Mean and standard deviation of the grey image, values 0..1 | blender |
+| `tile_flat` | boolean | The grey image varies by less than 1e-6 | blender |
 
 The UV ids except `uv_layers` are absent when a measured mesh has no UV layer. The "Sources" column lists the
 tools that produce the id.
