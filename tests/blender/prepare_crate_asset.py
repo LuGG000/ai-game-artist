@@ -19,7 +19,7 @@ def main(argv):
     args = parser.parse_args(argv)
 
     crate = bpy.data.objects["SM_Crate_01"]
-    levels = lod.build_lods(crate, [{"ratio": 0.5}, {"ratio": 0.25}], "collapse", {})
+    levels = lod.build_lods(crate, [{"ratio": 0.5}, {"ratio": 0.25}], "collapse", {}, "{name}_LOD{index}")
     hull = collision.build_collision(crate, "convex_hull", "{name}_COL")
 
     root = bpy.data.objects["SM_Crate_01"]

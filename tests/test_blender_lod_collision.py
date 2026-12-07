@@ -12,7 +12,8 @@ pytestmark = pytest.mark.skipif(not BLENDER, reason="GAMEART_BLENDER is not set"
 
 RATIO_TOLERANCE = 0.02  # The Decimate modifier collapses edges; it ends within a few triangles of the request.
 COLLISION_NAME = ("--set", "collision.name={name}_COL")
-PLANAR_LEVEL = ("--method", "planar", "--set", 'lod.levels=[{"angle": 5}]')
+LOD_NAME = ("--set", "lod.name={name}_LOD{index}")
+PLANAR_LEVEL = ("--method", "planar", "--set", 'lod.levels=[{"angle": 5}]', *LOD_NAME)
 
 
 @pytest.fixture(scope="session")
@@ -35,7 +36,9 @@ def state_from(completed, prefix):
 
 
 def test_lod_levels_reach_the_requested_ratios(cases):
-    result, _ = run_tool(cases, "lod", "--object", "Ico", "--ratios", "0.5,0.25", "--set", "lod.method=collapse")
+    result, _ = run_tool(
+        cases, "lod", "--object", "Ico", "--ratios", "0.5,0.25", "--set", "lod.method=collapse", *LOD_NAME
+    )
 
     assert [level["name"] for level in result["levels"]] == ["Ico_LOD0", "Ico_LOD1", "Ico_LOD2"]
     assert result["measurements"]["lod_levels"] == 3
@@ -53,7 +56,9 @@ def test_a_level_can_ask_for_triangles_and_levels_can_come_from_the_profile(case
         "name": "lod-test",
         "classes": {"any": {
             "match": "*",
-            "settings": {"lod": {"method": "collapse", "levels": [{"triangles": 400}, {"ratio": 0.1}]}},
+            "settings": {"lod": {
+                "name": "{name}_LOD{index}", "method": "collapse", "levels": [{"triangles": 400}, {"ratio": 0.1}],
+            }},
             "rules": {"lod_levels": {"equals": 3}, "lod_triangles": {"max": 1280}},
         }},
     }), encoding="utf-8")
@@ -96,16 +101,55 @@ def test_planar_levels_keep_the_seams_that_are_asked_for(cases):
 
 def test_a_saved_file_carries_the_levels_into_the_next_command(cases, tmp_path):
     saved = tmp_path / "saved.blend"
-    run_tool(cases, "lod", "--object", "Ico", "--ratios", "0.5", "--set", "lod.method=collapse", "--save", saved)
+    run_tool(
+        cases, "lod", "--object", "Ico", "--ratios", "0.5", "--set", "lod.method=collapse", *LOD_NAME, "--save", saved
+    )
 
     measured, _ = run_tool(saved, "measure", "--object", "Ico")
 
     assert measured["measurements"]["triangles"] == 1280 + 640
 
 
+def test_levels_with_another_name_pattern_are_found_again_by_collision_and_export(crate, tmp_path):
+    first, second, collided = (tmp_path / name for name in ("first.blend", "second.blend", "collided.blend"))
+    build = ("--object", "SM_Crate_01", "--ratios", "0.5,0.25", "--set", "lod.method=collapse")
+    pattern = ("--set", "lod.name={name}.lod{index}")
+
+    built, _ = run_tool(crate, "lod", *build, *pattern, "--save", first)
+    rebuilt, _ = run_tool(first, "lod", *build, *pattern, "--save", second)
+    hull, _ = run_tool(
+        second, "collision", "--object", "SM_Crate_01.lod1", "--kind", "convex_hull", *COLLISION_NAME,
+        "--save", collided,
+    )
+    exported, _ = run_tool(
+        collided, "export", "--object", "SM_Crate_01", "--profile", UNITY_EXPORT_PROFILE,
+        "--output-dir", tmp_path / "out",
+    )
+
+    names = ["SM_Crate_01.lod0", "SM_Crate_01.lod1", "SM_Crate_01.lod2"]
+    assert [level["name"] for level in built["levels"]] == names
+    assert [level["name"] for level in rebuilt["levels"]] == names
+    assert hull["collision"] == "SM_Crate_01_COL"  # a level, found without knowing the pattern, leads to its root
+    nodes = gltf.read_gltf(exported["path"])["nodes"]
+    (root,) = (node for node in nodes if node["name"] == "SM_Crate_01")
+    assert sorted(nodes[child]["name"] for child in root["children"]) == sorted([*names, "SM_Crate_01_COL"])
+
+
+def test_a_level_name_pattern_without_index_or_a_missing_one_is_a_usage_error(cases):
+    build = ("--object", "Ico", "--ratios", "0.5", "--set", "lod.method=collapse")
+
+    _, completed = run_tool(cases, "lod", *build, "--set", "lod.name={name}_LOD", expected_exit=2)
+    assert "lod.name" in completed.stderr
+    assert "{index}" in completed.stderr
+
+    _, completed = run_tool(cases, "lod", *build, expected_exit=2)
+    assert "lod.name" in completed.stderr
+
+
 def test_unsubdivide_levels_reduce_a_grid(cases):
     result, _ = run_tool(
-        cases, "lod", "--object", "Grid_Seam", "--method", "unsubdivide", "--set", 'lod.levels=[{"iterations": 1}]'
+        cases, "lod", "--object", "Grid_Seam", "--method", "unsubdivide", "--set", 'lod.levels=[{"iterations": 1}]',
+        *LOD_NAME,
     )
 
     assert 0 < result["levels"][1]["triangles"] < result["levels"][0]["triangles"]
@@ -114,7 +158,7 @@ def test_unsubdivide_levels_reduce_a_grid(cases):
 
 def test_an_option_the_method_cannot_honour_is_a_usage_error(cases):
     _, completed = run_tool(
-        cases, "lod", "--object", "Ico", "--method", "collapse", "--ratios", "0.5", "--preserve-uv-seams",
+        cases, "lod", "--object", "Ico", "--method", "collapse", "--ratios", "0.5", "--preserve-uv-seams", *LOD_NAME,
         expected_exit=2,
     )
     assert "lod.preserve_uv_seams" in completed.stderr
@@ -123,7 +167,7 @@ def test_an_option_the_method_cannot_honour_is_a_usage_error(cases):
     assert "lod.preserve_uv_seams" in completed.stderr
 
     _, completed = run_tool(
-        cases, "lod", "--object", "Ico", "--method", "planar", "--ratios", "0.5", expected_exit=2,
+        cases, "lod", "--object", "Ico", "--method", "planar", "--ratios", "0.5", expected_exit=2, *LOD_NAME,
         *("--preserve-uv-seams", "--preserve-sharp", "--preserve-boundaries"),
     )
     assert "'angle'" in completed.stderr

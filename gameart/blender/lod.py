@@ -1,26 +1,28 @@
 """Build the LOD levels of an asset in Blender.
 
-The asset gets the structure that the Unity package expects: an empty named `<name>` holds the levels as children
-`<name>_LOD0`, `<name>_LOD1`, ... `<name>_LOD0` is the original mesh object, renamed; the empty is created at its
-place and takes over its transform, so the world position of everything stays and `measure_object` of the empty
-gives the numbers the original had. The other levels are decimated copies of LOD0. Nothing about the levels is
-built in: the method, the targets and the options to keep seams, sharp edges and boundaries come from arguments or
-`lod.*` settings (docs/lod-collision.md).
+An empty named `<name>` holds the levels as children. Level 0 is the original mesh object, renamed; the empty is
+created at its place and takes over its transform, so the world position of everything stays and `measure_object` of
+the empty gives the numbers the original had. The other levels are decimated copies of level 0. Nothing about the
+levels is built in: the method, the targets, the options to keep seams, sharp edges and boundaries and the name
+pattern of the levels (`lod.name`, e.g. `{name}_LOD{index}`) come from arguments or `lod.*` settings
+(docs/lod-collision.md).
 
-Building again replaces the levels `_LOD1` and up and leaves `_LOD0` as it is.
+The name only names. A level is recognised by the custom property `gameart_lod_level` (its index) that it carries,
+so every later command finds the levels without knowing the pattern.
+
+Building again replaces the levels 1 and up and leaves level 0 as it is.
 
 Live Blender, also through the Blender MCP:
 
     import bpy, sys
     sys.path.insert(0, r"<repo>")
     from gameart.blender import lod
-    lod.build_lods(bpy.data.objects["SM_Crate_01"], [{"ratio": 0.5}], "collapse", {})
+    lod.build_lods(bpy.data.objects["SM_Crate_01"], [{"ratio": 0.5}], "collapse", {}, "{name}_LOD{index}")
 
 Headless: `run.py -- lod`, see run.py and add_command below.
 """
 import argparse
 import math
-import re
 
 import bpy
 from mathutils import Matrix
@@ -29,8 +31,7 @@ from gameart import profile as profiles
 from gameart.blender import cli
 from gameart.blender.measure import DECIMALS, measure_object
 
-LEVEL_NAME = "{root}_LOD{index}"
-LEVEL_PATTERN = re.compile(r"(?P<root>.+)_LOD(?P<index>\d+)")
+LEVEL_PROPERTY = "gameart_lod_level"
 PRESERVE_OPTIONS = ("preserve_uv_seams", "preserve_sharp", "preserve_boundaries")
 # Method -> (decimate type of the modifier, keys that can set the target of a level, preserve options it honours).
 METHODS = {
@@ -41,27 +42,21 @@ METHODS = {
 
 
 def level_objects(root):
-    """{index: object} of the children of root named `<root>_LOD<index>`."""
-    levels = {}
-    for child in root.children:
-        match = LEVEL_PATTERN.fullmatch(child.name)
-        if match and match["root"] == root.name:
-            levels[int(match["index"])] = child
-    return levels
+    """{index: object} of the children of root that carry the level property."""
+    return {child[LEVEL_PROPERTY]: child for child in root.children if LEVEL_PROPERTY in child}
 
 
 def asset_root(obj):
-    """The root of the asset an object belongs to: the parent of a `_LOD<n>` level, otherwise the object itself."""
-    match = LEVEL_PATTERN.fullmatch(obj.name)
-    if match and obj.parent is not None and obj.parent.name == match["root"]:
+    """The root of the asset an object belongs to: the parent of a level, otherwise the object itself."""
+    if LEVEL_PROPERTY in obj and obj.parent is not None:
         return obj.parent
     return obj
 
 
-def build_lods(obj, levels, method, preserve):
-    """Create `_LOD1`, `_LOD2`, ... below the asset root and return what was built.
+def build_lods(obj, levels, method, preserve, name_pattern):
+    """Create the levels 1, 2, ... below the asset root and return what was built.
 
-    obj: the mesh object to give levels, or the root of an asset that has `_LOD0` already.
+    obj: the mesh object to give levels, or the root of an asset that has level 0 already.
     levels: one dict per level to create, `{"ratio": 0.5}` or `{"triangles": 400}` for `collapse` (a share of the
     triangles of LOD0, or an absolute count), `{"angle": 5}` degrees for `planar`, `{"iterations": 1}` for
     `unsubdivide`. Every level is made from LOD0.
@@ -69,14 +64,17 @@ def build_lods(obj, levels, method, preserve):
     preserve: {"preserve_uv_seams", "preserve_sharp", "preserve_boundaries"} as booleans. Only `planar` can honour
     them; `planar` needs all three, the other methods refuse a true value because the Decimate modifier has no
     such option for them (Blender 5.3).
+    name_pattern: the names of the levels with `{name}` for the name of the asset root and `{index}` for the level
+    (0 for the original mesh), e.g. `{name}_LOD{index}`. It names new levels only; level 0 keeps its name.
 
     Returns {"root", "method", "levels": [...], "measurements": {...}}; the list has LOD0 first and gives for each
     level the requested target, the triangles and the ratio to LOD0 that were reached, and `measure_object`.
     """
     decimate_type, target_keys, honoured = _method(method)
     specs = _read_levels(levels, target_keys, method)
+    _check_name_pattern(name_pattern)
     _check_preserve(preserve, method, honoured)
-    root, lod0 = _find_levels(obj)
+    root, lod0 = _find_levels(obj, name_pattern)
     source_triangles = _triangles(lod0)
     if source_triangles == 0:
         raise ValueError(f"'{lod0.name}' has no faces")
@@ -85,12 +83,12 @@ def build_lods(obj, levels, method, preserve):
             raise ValueError(f"A level asks for {spec['triangles']} triangles, LOD0 has {source_triangles}")
 
     if root is None:
-        root, lod0 = _wrap(obj)
+        root, lod0 = _wrap(obj, name_pattern)
     _remove_generated_levels(root)
     built = [lod0]
     for index, spec in enumerate(specs, start=1):
         mesh = decimated_mesh(lod0, decimate_type, spec, source_triangles, preserve)
-        built.append(_add_level(root, lod0, index, mesh))
+        built.append(_add_level(root, lod0, index, mesh, name_pattern))
 
     reports = []
     for index, level in enumerate(built):
@@ -150,24 +148,41 @@ def _check_preserve(preserve, method, honoured):
             )
 
 
-def _find_levels(obj):
+def _check_name_pattern(name_pattern):
+    """Refuse a pattern that does not give every level its own name."""
+    try:
+        names = [name_pattern.format(name="asset", index=index) for index in (0, 1)]
+    except (AttributeError, KeyError, IndexError, ValueError) as error:
+        raise ValueError(
+            f"Setting 'lod.name' is {name_pattern!r}; it must be a pattern with {{name}} and {{index}}"
+        ) from error
+    if names[0] == names[1]:
+        raise ValueError(f"Setting 'lod.name' is {name_pattern!r}; it must contain {{index}} to name every level apart")
+
+
+def _level_name(name_pattern, root_name, index):
+    return name_pattern.format(name=root_name, index=index)
+
+
+def _find_levels(obj, name_pattern):
     """Return (root, LOD0) of an asset that has levels, or (None, obj) for a plain mesh object."""
     root = asset_root(obj)
     lod0 = level_objects(root).get(0)
     if lod0 is not None:
         return root, lod0
     if obj.type != "MESH":
-        raise ValueError(f"'{obj.name}' has no {LEVEL_NAME.format(root=obj.name, index=0)} and is not a mesh object")
-    name = LEVEL_NAME.format(root=obj.name, index=0)
+        raise ValueError(f"'{obj.name}' has no level 0 and is not a mesh object")
+    name = _level_name(name_pattern, obj.name, 0)
     if name in bpy.data.objects:
         raise ValueError(f"An object named '{name}' exists already and is not a level of '{obj.name}'")
     return None, obj
 
 
-def _wrap(obj):
-    """Rename obj to `<name>_LOD0` and put it below a new empty `<name>` that has obj's transform and parent."""
+def _wrap(obj, name_pattern):
+    """Rename obj to the name of level 0 and put it below a new empty `<name>` that has obj's transform and parent."""
     name = obj.name
-    obj.name = LEVEL_NAME.format(root=name, index=0)
+    obj.name = _level_name(name_pattern, name, 0)
+    obj[LEVEL_PROPERTY] = 0
     root = bpy.data.objects.new(name, None)
     for collection in obj.users_collection:
         collection.objects.link(root)
@@ -229,12 +244,13 @@ def decimated_mesh(source, decimate_type, spec, source_triangles, preserve):
         bpy.data.objects.remove(temporary)
 
 
-def _add_level(root, lod0, index, mesh):
-    name = LEVEL_NAME.format(root=root.name, index=index)
+def _add_level(root, lod0, index, mesh, name_pattern):
+    name = _level_name(name_pattern, root.name, index)
     if name in bpy.data.objects:
         raise ValueError(f"An object named '{name}' exists already and is not a level of '{root.name}'")
     mesh.name = name
     level = bpy.data.objects.new(name, mesh)
+    level[LEVEL_PROPERTY] = index
     for collection in lod0.users_collection:
         collection.objects.link(level)
     level.parent = root
@@ -252,6 +268,9 @@ def add_command(commands):
     cli.add_object_arguments(parser)
     parser.add_argument("--ratios", help="Comma separated shares of the triangles of LOD0 for method collapse")
     parser.add_argument("--method", choices=list(METHODS), help="How the levels are made; default: lod.method")
+    parser.add_argument(
+        "--name-pattern", help="Names of the levels, with {name} and {index}, e.g. {name}_LOD{index}; default: lod.name"
+    )
     for key in PRESERVE_OPTIONS:
         parser.add_argument(
             f"--{key.replace('_', '-')}", dest=key, action=argparse.BooleanOptionalAction,
@@ -275,12 +294,13 @@ def _run_command(args):
         )
         settings = cli.apply_setting_arguments(settings, args)
         method = cli.option(args.method, settings, "lod", "method")
+        name_pattern = cli.option(args.name_pattern, settings, "lod", "name")
         levels = _ratio_levels(args.ratios) if args.ratios else profiles.require_setting(settings, "lod", "levels")
         preserve = {
             key: getattr(args, key) if getattr(args, key) is not None else settings.get("lod", {}).get(key)
             for key in PRESERVE_OPTIONS
         }
-        built = build_lods(obj, levels, method, preserve)
+        built = build_lods(obj, levels, method, preserve, name_pattern)
         measurements = built["measurements"]
         if profile is None:
             document = {"asset": built["root"], "source": cli.SOURCE, "measurements": measurements}

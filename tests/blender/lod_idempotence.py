@@ -27,7 +27,8 @@ def snapshot(built):
 def main():
     shots = []
     for ratios in ([0.5, 0.25], [0.5, 0.25], [0.5]):
-        built = lod.build_lods(bpy.data.objects["Ico"], [{"ratio": ratio} for ratio in ratios], "collapse", {})
+        levels = [{"ratio": ratio} for ratio in ratios]
+        built = lod.build_lods(bpy.data.objects["Ico"], levels, "collapse", {}, "{name}_LOD{index}")
         shots.append(snapshot(built))
     print("shots " + json.dumps(shots))
 

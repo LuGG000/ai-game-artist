@@ -17,27 +17,38 @@ command opens that file.
 ## Asset structure
 
 An **asset root** is the object that names the asset. With LOD levels it is an empty `<name>` whose children are
-`<name>_LOD0`, `<name>_LOD1`, ...; this is the convention of the Unity package (`art import
---lod-screen-heights`). Collision meshes and sockets are children of the root as well, so `export` writes the
+the levels, named by the pattern `lod.name`, for example `<name>_LOD0`, `<name>_LOD1`, ... The pattern is the
+convention of the engine or of its importer; the Unity package (`art import --lod-screen-heights`) expects the
+suffix `_LOD<n>`, so use `{name}_LOD{index}` for Unity. Other engines read other names (`docs/engines.md`). Collision meshes and sockets are children of the root as well, so `export` writes the
 whole asset to one file (`docs/export.md`): one root node, the levels, the collision mesh and the sockets below it.
 Build the LOD levels first, then collision and sockets. Every tool accepts the root, a level or the plain mesh.
 
 ## LOD levels: `lod`
 
 ```
-lod --object SM_Crate_01 --ratios 0.5,0.25 --method collapse
-lod --object SM_Crate_01 --set lod.levels='[{"triangles": 400}]'
+lod --object SM_Crate_01 --ratios 0.5,0.25 --method collapse --name-pattern '{name}_LOD{index}'
+lod --object SM_Crate_01 --set lod.levels='[{"triangles": 400}]' --set lod.name='{name}.lod{index}'
 ```
 
-`build_lods(obj, levels, method, preserve)` works on a mesh object:
+`build_lods(obj, levels, method, preserve, name_pattern)` works on a mesh object. `name_pattern` (`--name-pattern`,
+`lod.name`) has the placeholders `{name}`, the name of the asset root, and `{index}`, the level with 0 for the
+original mesh. It must contain `{index}` so that every level gets its own name; a pattern without it, or with
+another placeholder, is an error (exit 2) that names `lod.name`. No pattern is built in.
 
-- A plain mesh object `<name>` is **wrapped**: it is renamed `<name>_LOD0`, and a new empty `<name>` is created at
+- A plain mesh object `<name>` is **wrapped**: it is renamed to the name of level 0, and a new empty `<name>` is created at
   its place with its parent, location, rotation and scale. LOD0 keeps an identity transform below the root, so
   nothing moves in the world and `measure_object` of the root gives the numbers the original had.
 - The other levels are decimated copies of LOD0 with the same transform and collections. Each level is made from
   LOD0, never from the level before it. They get the number of their position in `lod.levels`.
-- Building again **replaces** `_LOD1` and up, also fewer of them, and never touches LOD0 or its children.
-  Hand-made objects with those names are replaced too.
+- **Levels are recognised by a custom property, not by their name.** Every level object, LOD0 included, carries
+  `gameart_lod_level` with its index. `lod`, `collision`, `sockets` and the others find the levels of an asset, and
+  the root of a level, by that property, so they work without knowing the pattern, and a later command or a
+  rebuild may use a different one. The pattern only names. Objects named like a level but without the property are
+  not levels. A `.blend` file whose levels were built before this property existed has none; add it to each level
+  (`obj["gameart_lod_level"] = n`) before using these commands on it.
+- Building again **replaces** the levels 1 and up, also fewer of them, and never touches LOD0 or its children. LOD0
+  keeps the name it has, even when the pattern changed. An object that carries the property is replaced whatever
+  its name; any other object with the name of a new level is an error.
 - Levels are given by `--ratios` (collapse only) or `lod.levels`, one entry per level: `{"ratio": r}` is a share of
   the triangles of LOD0, `{"triangles": n}` an absolute count, both for `collapse`; `{"angle": degrees}` for
   `planar`; `{"iterations": n}` for `unsubdivide`.
@@ -126,7 +137,9 @@ the measurements `sockets` (count) and `socket_names`. A profile rule requires s
 
 ## Verified and not verified
 
-Verified by tests: the ratios and triangle targets on an icosphere, replacing levels, `planar` with and without
+Verified by tests: the ratios and triangle targets on an icosphere, replacing levels, levels named by another
+pattern (found again by a rebuild, by `collision` and by `export`), the errors for a pattern without `{index}` and for
+a missing `lod.name`, `planar` with and without
 seam preservation, the refusal of unsupported options, hull and box of a cube and an L-shaped prism against hand
 computed numbers, the triangle limit of a decimated hull, pivot and transforms with a child that stays in place,
 sockets and a profile rule on them, and the export of the crate with two levels, a hull and a socket.
