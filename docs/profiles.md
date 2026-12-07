@@ -71,7 +71,7 @@ Every measuring tool writes a measurement document:
 ```
 
 ```
-python -m gameart evaluate --measurements crate.json --profile art-profile.json [--class prop] [--target handheld]
+python -m gameart evaluate --measurements crate.json --profile art-profile.json [--class prop] [--target handheld] [--output report.json]
 ```
 
 The report repeats the measurements and adds one entry per rule with `value`, `constraint`, `severity` and

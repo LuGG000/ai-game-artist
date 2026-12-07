@@ -46,7 +46,7 @@ def evaluate(args):
     with open(args.measurements, encoding="utf-8") as file:
         document = json.load(file)
     report = judge(args, document, args.asset)
-    write_json(report)
+    write_json(report, args.output)
     return exit_code(report)
 
 
@@ -102,6 +102,7 @@ def main(argv=None):
     evaluate_parser.add_argument("--measurements", required=True, help="JSON file with asset, source, measurements")
     add_profile_arguments(evaluate_parser)
     evaluate_parser.add_argument("--asset", help="Asset name; default: the name in the measurement document")
+    evaluate_parser.add_argument("--output", help="Write the JSON here instead of to stdout")
     evaluate_parser.set_defaults(run=evaluate)
 
     settings_parser = add_parser(
