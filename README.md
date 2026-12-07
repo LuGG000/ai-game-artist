@@ -103,6 +103,12 @@ detached jobs with progress and cancel instead of through the Blender MCP socket
 id) from an object's own materials or from high-poly objects onto a low-poly object, with channel packing and an
 optional glTF-ready material. Every value comes from the art profile or an argument. See `docs/bake.md`.
 
+## Texture checks
+
+`run.py -- texture-check` measures baked or hand-made textures (base colour, normal, roughness, metallic, AO,
+emission, packed ORM): percentiles, luminance in linear and sRGB terms, normal length and tilt, consistency between
+maps. A game's profile holds the PBR value ranges as rules on these ids. See `docs/texture-checks.md`.
+
 ## Modular kits and tiling materials
 
 `run.py -- kit-check` and `kit-snap` measure and fix kit pieces and the seams between neighbours against a grid

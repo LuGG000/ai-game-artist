@@ -339,7 +339,7 @@ def _channel(image, index):
     return pixels.reshape(-1, 4)[:, index]
 
 
-def _channel_entry(entry):
+def channel_entry(entry):
     """(map id, channel index) of a packing entry, or (None, constant) for a number."""
     if isinstance(entry, str):
         map_id, _, channel = entry.partition(".")
@@ -357,7 +357,7 @@ def pack_maps(name, size, entries, baked):
     image.colorspace_settings.name = NON_COLOR
     pixels = np.ones((size * size, 4), dtype=np.float32)
     for index, entry in enumerate(entries):
-        map_id, channel = _channel_entry(entry)
+        map_id, channel = channel_entry(entry)
         pixels[:, index] = channel if map_id is None else _channel(baked[map_id], channel)
     image.pixels.foreach_set(pixels.ravel())
     return image
@@ -373,7 +373,7 @@ def _write_images(scene, target, options, baked):
     """Save the baked maps and the packed images; a map that goes into a pack is not saved on its own."""
     options.textures_dir.mkdir(parents=True, exist_ok=True)
     extension = _extension(scene, options.image_format)
-    packed = {_channel_entry(entry)[0] for entries in options.packing.values() for entry in entries}
+    packed = {channel_entry(entry)[0] for entries in options.packing.values() for entry in entries}
     outputs = []
     for map_id in options.maps:
         if map_id not in packed:
@@ -381,7 +381,7 @@ def _write_images(scene, target, options, baked):
             outputs.append(_Output(image, options.textures_dir / f"{target.name}_{map_id}{extension}", [map_id], None))
     for name, entries in options.packing.items():
         image = pack_maps(f"{target.name}_{name}", options.size, entries, baked)
-        maps = list(dict.fromkeys(map_id for map_id, _ in map(_channel_entry, entries) if map_id))
+        maps = list(dict.fromkeys(map_id for map_id, _ in map(channel_entry, entries) if map_id))
         outputs.append(_Output(image, options.textures_dir / f"{image.name}{extension}", maps, list(entries)))
     for output in outputs:
         _save_image(output.image, output.path, options.image_format)
@@ -439,7 +439,7 @@ def build_baked_material(name, outputs):
             channel.setdefault(output.maps[0], (output.image, 0))
         else:
             for index, entry in enumerate(output.channels):
-                map_id = _channel_entry(entry)[0]
+                map_id = channel_entry(entry)[0]
                 if map_id is not None:
                     channel.setdefault(map_id, (output.image, index))
 
@@ -691,7 +691,7 @@ def _validate(options, target, sources):
         if len(entries) not in (3, 4):
             raise ValueError(f"bake.packing '{pack_name}' needs 3 or 4 entries (R, G, B, optional A)")
         for entry in entries:
-            map_id = _channel_entry(entry)[0]
+            map_id = channel_entry(entry)[0]
             if map_id is not None and map_id not in options.maps:
                 raise ValueError(f"bake.packing '{pack_name}' uses '{map_id}', which is not one of bake.maps")
     if min(options.cage_extrusion, options.max_ray_distance, options.thickness_distance) < 0:

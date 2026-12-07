@@ -52,6 +52,13 @@ def srgb_to_linear(rgb):
     return np.where(value <= 0.04045, value / 12.92, ((value + 0.055) / 1.055) ** 2.4)
 
 
+def linear_to_srgb(linear):
+    """Convert linear 0..1 values to sRGB-encoded values with 0..255 channels, the inverse of srgb_to_linear."""
+    value = np.asarray(linear, np.float64)
+    encoded = np.where(value <= 0.0031308, value * 12.92, 1.055 * np.maximum(value, 0.0) ** (1 / 2.4) - 0.055)
+    return encoded * 255.0
+
+
 def read_array(collection, attribute, dtype, width=1):
     """Read one property of every element of a Blender collection as a numpy array."""
     values = np.empty(len(collection) * width, dtype)
@@ -96,18 +103,36 @@ def load_image(path, name):
     return image
 
 
-def read_image(path):
-    """Read an image file as float RGBA with the stored values, without colour management."""
+class ImageFile(NamedTuple):
+    pixels: np.ndarray  # (H, W, 4) float32, the stored values
+    colorspace: str  # The colour space Blender assigns to the file on loading
+    channels: int  # Channels the file stores: 1 grey, 2 grey and alpha, 3 RGB, 4 RGBA
+
+
+def read_image_file(path):
+    """Read an image file as float RGBA with the stored values, without colour management, and describe the file.
+
+    Blender converts the stored values of an sRGB image to linear on loading; Non-Color gives them as stored, for
+    8-bit and 16-bit files alike. Grey files come as equal colour channels and an alpha of 1; the number of channels
+    is that of the file: Blender's pixel depth is 8 (32 for a float buffer) bits per stored channel.
+    """
     image = load_image(path, "capture")
     try:
+        colorspace = image.colorspace_settings.name
+        channels = image.depth // (32 if image.is_float else 8)
         image.colorspace_settings.name = "Non-Color"
         image.alpha_mode = "STRAIGHT"
         width, height = image.size
         pixels = np.empty(width * height * 4, np.float32)
         image.pixels.foreach_get(pixels)
-        return pixels.reshape(height, width, 4)
+        return ImageFile(pixels.reshape(height, width, 4), colorspace, channels)
     finally:
         bpy.data.images.remove(image)
+
+
+def read_image(path):
+    """Read an image file as float RGBA with the stored values, without colour management."""
+    return read_image_file(path).pixels
 
 
 def write_png(path, rgba):

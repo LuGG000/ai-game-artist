@@ -137,6 +137,19 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `tile_low_frequency_ratio` | number | Share of the variance of the grey image at up to 2 cycles per tile; 0 for a flat image | blender |
 | `tile_mean`, `tile_contrast` | number | Mean and standard deviation of the grey image, values 0..1 | blender |
 | `tile_flat` | boolean | The grey image varies by less than 1e-6 | blender |
+| `width`, `height`, `power_of_two`, `channels`, `has_alpha`, `alpha_min`, `colorspace` | integer, integer, boolean, integer, boolean, number, string | Facts of a texture image: size in pixels, both sides powers of two, channels stored in the file, an alpha channel among them, smallest alpha of the used texels (1 without alpha), colour space Blender assigns to the file on loading | blender |
+| `mean`, `min`, `max`, `p01`, `p05`, `p50`, `p95`, `p99`, `contrast` | number | Statistics of the values of a texture map, 0..1; `contrast` is the standard deviation. Definition of the value per role in `docs/texture-checks.md` | blender |
+| `flat`, `unique_values`, `clipped_low_fraction`, `clipped_high_fraction` | boolean, integer, number | The values differ by less than 1e-6; distinct 8-bit values (at most 256); fraction of texels at exactly 0 and at exactly 1 | blender |
+| `luminance_p01`, `luminance_p05`, `luminance_p50`, `luminance_p95`, `luminance_p99` | number | Percentiles of the linear luminance of a base colour map, 0..1 | blender |
+| `luminance_srgb_p05`, `luminance_srgb_p95` | number | The 5th and 95th percentile of the luminance of a base colour map as an sRGB value of 0..255, the scale of PBR reference charts | blender |
+| `saturation_p95`, `saturation_max` | number | HSV saturation of the stored colours of a base colour map: 95th percentile and maximum | blender |
+| `mid_fraction`, `binary_fraction` | number | Metallic map: fraction of texels strictly between `textures.metallic.mid_low` and `mid_high`, and of the others; absent without both bounds | blender |
+| `range` | number | Roughness map: `p99` minus `p01` | blender |
+| `dark_fraction` | number | Ambient occlusion map: fraction of texels below `textures.ao.dark_below`; absent without it | blender |
+| `lit_fraction` | number | Emission map: fraction of texels above `textures.emission.lit_above`; absent without it | blender |
+| `z_min`, `z_mean`, `length_error_max`, `length_error_mean`, `negative_z_fraction`, `flat_fraction`, `red_mean`, `green_mean`, `strength_p95` | number | Tangent-space normal map: the decoded Z, the deviation of the vector length from 1, texels that point into the surface or are flat, the stored red and green means, the angle from flat in degrees at the 95th percentile | blender |
+| `sizes_equal`, `size_ratio_max` | boolean, number | Combined document of one asset: all maps have the same size; largest ratio of the widths or of the heights between two maps | blender |
+| `<role>_<id>` | | In the combined document of `texture-check --asset`, every id above with the role of its map in front: `base_color_luminance_srgb_p05`, `normal_green_mean`, `ao_dark_fraction`. A packed image gives `orm_width` for the file and `ao_mean` for each channel | blender |
 | `retopo_max_distance` | number | Largest distance in metres between a retopology result and its source: vertices and face centres of the result against the source surface, vertices of the source against the result surface. `docs/retopo.md` | blender |
 | `retopo_mean_distance` | number | Mean of the mean distances of those two sample sets, in metres | blender |
 | `retopo_volume_ratio` | number | Volume of the retopology result over the volume of its source; absent unless both are closed | blender |

@@ -23,6 +23,7 @@ Each command lives in the module that implements it; `run.py -- <command> --help
     rig-check          Measure the bones and the weights of a rig (rig.py)
     rig-pose-test      Deform a mesh in test poses and measure the result (rig.py)
     sockets            List the sockets of an asset (sockets.py)
+    texture-check      Measure texture images for PBR value ranges and judge them by a profile (textures.py)
     tile-bake          Bake a material to a tileable texture set on a plane (tiling.py)
     tile-check         Measure whether textures tile and write a 3 x 3 preview (tiling.py)
     uv                 Mark seams, unwrap, set the texel density, pack and fit UV islands (uv.py)
@@ -53,6 +54,7 @@ from gameart.blender import reference  # noqa: E402
 from gameart.blender import retopo  # noqa: E402
 from gameart.blender import rig  # noqa: E402
 from gameart.blender import sockets  # noqa: E402
+from gameart.blender import textures  # noqa: E402
 from gameart.blender import tiling  # noqa: E402
 from gameart.blender import uv  # noqa: E402
 
@@ -69,6 +71,7 @@ COMMAND_MODULES = (
     retopo,
     rig,
     sockets,
+    textures,
     tiling,
     uv,
 )
