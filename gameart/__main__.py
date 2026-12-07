@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from gameart import gltf
+from gameart import gltf, jobs
 from gameart import profile as profiles
 from gameart import review
 
@@ -121,10 +121,12 @@ def main(argv=None):
     sheet_parser.add_argument("--report", help="Report JSON from evaluate or gltf-measure --profile")
     sheet_parser.set_defaults(run=review_sheet)
 
+    jobs.add_command(commands)
+
     args = parser.parse_args(argv)
     try:
         return args.run(args)
-    except (profiles.ProfileError, gltf.GltfError, review.ReviewError) as error:
+    except (profiles.ProfileError, gltf.GltfError, review.ReviewError, jobs.JobError) as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_USAGE
 

@@ -67,6 +67,11 @@ from gameart.blender import measure
 measure.measure_object(bpy.data.objects["SM_Crate_01"])
 ```
 
+## Long jobs
+
+`python -m gameart job start|status|wait|cancel|list` runs long commands, such as a headless Blender bake, as
+detached jobs with progress and cancel instead of through the Blender MCP socket. See `docs/jobs.md`.
+
 ## Crate example
 
 ```
