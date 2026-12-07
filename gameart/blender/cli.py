@@ -3,6 +3,7 @@
 A module that offers a command defines add_command(commands) and is listed in run.COMMAND_MODULES.
 """
 import json
+import os
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -16,13 +17,22 @@ EXIT_FAILED = 1
 EXIT_USAGE = 2
 
 
+def path_argument(text):
+    """An argparse type for a path option: the absolute path; a relative one starts at the folder the command ran in.
+
+    Blender's own file functions (saving and loading images, render output) resolve a relative path against the
+    root of the drive, not against the working directory.
+    """
+    return os.path.abspath(text)
+
+
 def add_object_arguments(parser):
     parser.add_argument("--object", action="append", help="Name of an object; may be given several times")
     parser.add_argument("--all-meshes", action="store_true", help="Also take every mesh object without parent")
 
 
 def add_profile_arguments(parser):
-    parser.add_argument("--profile", help="Art profile of the game")
+    parser.add_argument("--profile", type=path_argument, help="Art profile of the game")
     parser.add_argument("--class", dest="asset_class", help="Asset class; default: the class whose match fits")
     parser.add_argument("--target", help="Target defined in the profile, e.g. a platform")
 
@@ -80,7 +90,9 @@ def apply_setting_arguments(settings, args):
 
 
 def add_save_argument(parser):
-    parser.add_argument("--save", metavar="BLEND", help="Save the file here after the change; otherwise it is lost")
+    parser.add_argument(
+        "--save", metavar="BLEND", type=path_argument, help="Save the file here after the change; otherwise it is lost"
+    )
 
 
 def save_if_asked(args):

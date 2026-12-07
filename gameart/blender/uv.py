@@ -20,7 +20,6 @@ import argparse
 import json
 import math
 from contextlib import contextmanager
-from pathlib import Path
 
 import bpy
 import numpy as np
@@ -476,8 +475,10 @@ def add_command(commands):
     cli.add_object_arguments(parser)
     cli.add_profile_arguments(parser)
     parser.add_argument("--steps", required=True, help=f"Comma-separated steps, run in this order: {', '.join(STEPS)}")
-    parser.add_argument("--save", help="Save the changed file here; without it the file is not written")
-    parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    parser.add_argument(
+        "--save", type=cli.path_argument, help="Save the changed file here; without it the file is not written"
+    )
+    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     for option, kind, key in _VALUES:
         if kind is bool:
             parser.add_argument(f"--{option}", action=argparse.BooleanOptionalAction, help=f"Setting {key}")
@@ -581,6 +582,6 @@ def _run_command(args):
         )
         documents.append({"asset": obj.name, "source": cli.SOURCE, "steps": results, "measurements": measurements})
     if args.save:
-        bpy.ops.wm.save_as_mainfile(filepath=str(Path(args.save).resolve()))
+        bpy.ops.wm.save_as_mainfile(filepath=args.save)
     cli.write_result(documents[0] if cli.single_object(args) else documents, args.output)
     return 0

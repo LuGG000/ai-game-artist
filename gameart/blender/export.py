@@ -402,14 +402,16 @@ def add_command(commands):
     parser = commands.add_parser("export", help="Export assets to files and check the files against the source")
     cli.add_object_arguments(parser)
     parser.add_argument("--collection", help="Export every object without parent in this collection as one asset")
-    parser.add_argument("--output-dir", required=True, help="Directory the files are written to")
+    parser.add_argument(
+        "--output-dir", required=True, type=cli.path_argument, help="Directory the files are written to"
+    )
     parser.add_argument(
         "--verify", action=argparse.BooleanOptionalAction,
         help="Check the file against the source; default: on for glTF, off for FBX",
     )
     cli.add_profile_arguments(parser)
     cli.add_setting_arguments(parser)
-    parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
 
 

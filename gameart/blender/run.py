@@ -31,6 +31,8 @@ Each command lives in the module that implements it; `run.py -- <command> --help
 A result goes to --output. Without it, it is printed to stdout as a single line that starts with "gameart " and
 holds the JSON, because Blender writes its own log lines to stdout too.
 
+A relative path in any option starts at the folder the command was started in.
+
 Exit code: 0 success, passed or not judged; 1 at least one object failed its profile; 2 usage or profile error.
 Pass --python-exit-code 1 to Blender so that an unexpected Python exception does not exit with 0.
 """

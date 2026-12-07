@@ -407,18 +407,26 @@ def add_command(commands):
     tile_bake.add_argument("--image-format", help="Blender image format id, e.g. PNG [bake.image_format]")
     tile_bake.add_argument("--device", help="GPU or CPU [bake.device]")
     tile_bake.add_argument("--thickness-distance", type=float, help="Metres [bake.thickness_distance]")
-    tile_bake.add_argument("--textures-dir", required=True, help="Directory the images are written to")
+    tile_bake.add_argument(
+        "--textures-dir", required=True, type=cli.path_argument, help="Directory the images are written to"
+    )
     cli.add_profile_arguments(tile_bake)
     cli.add_setting_arguments(tile_bake)
     cli.add_save_argument(tile_bake)
-    tile_bake.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    tile_bake.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     tile_bake.set_defaults(run=_bake_command)
 
     check = commands.add_parser("tile-check", help="Measure whether textures tile, optionally with a 3 x 3 preview")
-    check.add_argument("--image", action="append", required=True, help="Image file; may be given several times")
-    check.add_argument("--preview", metavar="OUT.png", help="Write the image repeated 3 x 3 here; needs one --image")
+    check.add_argument(
+        "--image", action="append", required=True, type=cli.path_argument,
+        help="Image file; may be given several times",
+    )
+    check.add_argument(
+        "--preview", metavar="OUT.png", type=cli.path_argument,
+        help="Write the image repeated 3 x 3 here; needs one --image",
+    )
     cli.add_profile_arguments(check)
-    check.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    check.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     check.set_defaults(run=_check_command)
 
 

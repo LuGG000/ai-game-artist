@@ -651,7 +651,7 @@ def add_command(commands):
     parser.add_argument(
         "--lightmap-layer", help="UV layer measured as lightmap UV; default: uv.lightmap.layer of the profile settings"
     )
-    parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
 
 

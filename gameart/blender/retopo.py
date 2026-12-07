@@ -609,7 +609,7 @@ def add_command(commands):
     cli.add_profile_arguments(parser)
     cli.add_setting_arguments(parser)
     cli.add_save_argument(parser)
-    parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_retopo)
 
     parser = commands.add_parser("edge-flow", help="Measure the edge flow of meshes, optionally judge them")
@@ -619,7 +619,7 @@ def add_command(commands):
     parser.add_argument("--joint-weight-max", type=float, help="Value of edge_flow.joint_weight_max")
     cli.add_profile_arguments(parser)
     cli.add_setting_arguments(parser)
-    parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_edge_flow)
 
 
