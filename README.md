@@ -10,8 +10,18 @@ profile; without a profile the validators only measure.
 
 | Path | Content |
 |---|---|
+| `gameart/` | Python package (standard library only): profile loading and evaluation, `python -m gameart` |
+| `schema/` | JSON Schema of the art profile |
+| `profiles/examples/` | Example profiles; no game inherits from them |
+| `docs/` | Profile format and measurement ids |
+| `skills/` | Agent skills |
 | `examples/crate/` | End-to-end test asset: model, bake, export, reference render, Unity import |
 | `tests/` | pytest tests |
+
+## Profiles
+
+Tools write measurement documents; `python -m gameart evaluate` judges one against a game's profile.
+See `docs/profiles.md`.
 
 ## Crate example
 
@@ -36,7 +46,7 @@ expected on `PATH`.
 ```
 set GAMEART_BLENDER=<path to blender.exe>
 set GAMEART_GLTF_VALIDATOR=<path to gltf_validator.exe>
-uv run --python 3.12 --no-project --with pytest pytest tests
+uv run pytest
 ```
 
 Tests that need Blender or the validator are skipped when the variables are not set.

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LuGG000/ai-game-artist/schema/art-profile.schema.json",
+  "title": "Art profile",
+  "description": "Per-game rules for 3D assets. Nothing is judged unless a profile asks for it.",
+  "type": "object",
+  "required": ["name"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "description": "Name of the profile, shown in reports." },
+    "description": { "type": "string" },
+    "extends": { "type": "string", "description": "Path of a parent profile, relative to this file." },
+    "classes": {
+      "type": "object",
+      "description": "Asset classes, named freely by the game.",
+      "additionalProperties": { "$ref": "#/$defs/class" }
+    },
+    "overrides": { "$ref": "#/$defs/overrides" },
+    "targets": {
+      "type": "object",
+      "description": "Variants such as platforms or quality tiers. A target changes classes and adds overrides.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "classes": { "type": "object", "additionalProperties": { "$ref": "#/$defs/class" } },
+          "overrides": { "$ref": "#/$defs/overrides" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": { "type": "string" },
+        "extends": { "type": "string", "description": "Name of the class whose rules this class inherits." },
+        "match": { "type": "string", "description": "Glob on the asset name that selects this class by default." },
+        "rules": { "$ref": "#/$defs/rules" }
+      }
+    },
+    "overrides": {
+      "type": "array",
+      "description": "Rule changes for single assets, applied in order after the class rules.",
+      "items": {
+        "type": "object",
+        "required": ["match", "rules"],
+        "additionalProperties": false,
+        "properties": {
+          "match": { "type": "string", "description": "Glob on the asset name." },
+          "rules": { "$ref": "#/$defs/rules" }
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "description": "Keys are measurement ids, see docs/measurements.md.",
+      "additionalProperties": { "$ref": "#/$defs/rule" }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "equals": {},
+        "allowed": { "type": "array" },
+        "pattern": { "type": "string", "description": "Regular expression that must match the whole value." },
+        "severity": { "enum": ["error", "warn", "off"], "default": "error" },
+        "note": { "type": "string", "description": "Why the rule exists; copied into the report." }
+      }
+    }
+  }
+}
