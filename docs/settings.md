@@ -45,3 +45,19 @@ The first level is the name of the tool area. Each tool lists its keys here when
 
 | Key | Type | Meaning | Used by |
 |---|---|---|---|
+| `export.format` | `GLB`, `GLTF_SEPARATE`, `FBX` | File format; `GLTF_SEPARATE` writes a `.gltf` with its `.bin` and textures | export |
+| `export.apply_modifiers` | boolean | Export the evaluated mesh, modifiers applied | export |
+| `export.tangents` | boolean | Export tangents (FBX: tangent space) | export |
+| `export.y_up` | boolean | glTF only: convert Blender's Z up to Y up | export |
+| `export.triangulate` | boolean | Triangulate a temporary copy of the meshes before exporting | export |
+| `export.vertex_colors` | boolean | Export the active colour attribute; false exports none | export |
+| `export.image_format` | `AUTO`, `JPEG`, `WEBP`, `NONE` | glTF only: format of the exported textures, as the exporter offers it | export |
+| `export.file_name` | string | File name pattern; `{name}` is the asset name, the suffix must fit the format | export |
+| `export.directory` | string | Directory below `--output-dir`; `{name}` and `{class}` are replaced; `.` for `--output-dir` itself | export |
+| `export.exclude_collections` | list of strings | Collections whose objects are never exported, nested collections included; `[]` for none | export |
+| `export.selection` | `object_and_children` | What belongs to an asset | export |
+| `export.fbx.axis_forward`, `export.fbx.axis_up` | `X`, `Y`, `Z`, `-X`, `-Y`, `-Z` | FBX only: the exporter's axes | export |
+| `export.fbx.global_scale` | number | FBX only: the exporter's scale | export |
+| `export.fbx.apply_unit_scale` | boolean | FBX only: apply the scene's unit scale | export |
+| `export.fbx.mesh_smooth_type` | `OFF`, `FACE`, `EDGE`, `SMOOTH_GROUP` | FBX only: how smoothing is written | export |
+| `export.fbx.colors_type` | `NONE`, `SRGB`, `LINEAR` | FBX only, needed when `export.vertex_colors` is true | export |

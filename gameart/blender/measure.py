@@ -61,7 +61,9 @@ class _Part(NamedTuple):
     uv: _UvLayout | None
 
 
-def measure_object(obj, texture_size=None, *, uv_resolution=UV_RESOLUTION, uv_max_samples=UV_MAX_SAMPLES):
+def measure_object(
+    obj, texture_size=None, *, uv_resolution=UV_RESOLUTION, uv_max_samples=UV_MAX_SAMPLES, exclude=frozenset()
+):
     """Return the measurements of an object and its child meshes as a dict of scalars and flat lists.
 
     texture_size: side of the texture in pixels, used for the texel density. When it is None the largest image
@@ -73,9 +75,12 @@ def measure_object(obj, texture_size=None, *, uv_resolution=UV_RESOLUTION, uv_ma
     uv_max_samples: when the UV triangles are so large or so stacked that testing the grid would take more
     samples than this, the grid is made coarser; uv_raster_resolution reports the edge length actually used.
 
+    exclude: objects that are left out together with their children, such as parts that are not exported.
+
     The UV ids are left out when one of the measured meshes has no UV layer.
     """
-    descendants = [child for child in obj.children_recursive if child.type == "MESH"]
+    left_out = {part for excluded in exclude for part in (excluded, *excluded.children_recursive)}
+    descendants = [child for child in obj.children_recursive if child.type == "MESH" and child not in left_out]
     mesh_objects = ([obj] if obj.type == "MESH" else []) + descendants
     if not mesh_objects:
         raise ValueError(f"Object '{obj.name}' has no mesh geometry")

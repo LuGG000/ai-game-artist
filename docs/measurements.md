@@ -77,6 +77,12 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `file_size_bytes` | integer | Size of the file on disk | gltf |
 | `validator_errors`, `validator_warnings`, `validator_infos`, `validator_hints` | integer | Issue counts of the Khronos glTF-Validator | gltf |
 | `validator_messages` | list of strings | `"<code> <pointer>"` for every validator error and warning | gltf |
+| `export_triangles_delta` | integer | Absolute difference of the triangles between the Blender source and the exported file; the larger one of the readers | blender |
+| `export_materials_delta` | integer | Absolute difference of the used materials between source and exported file | blender |
+| `export_bounds_max_delta` | number | Largest absolute difference of the bounding box size on one axis between source and exported file, axes converted | blender |
+| `export_pivot_delta` | number | Absolute difference of `pivot_to_lowest_point` between source and exported file | blender |
+| `export_uv_layers_delta` | integer | Absolute difference of the UV layers between source and exported file | blender |
+| `export_checks_failed` | integer | Checks of the export verification that failed, material names included | blender |
 
 The UV ids except `uv_layers` are absent when a measured mesh has no UV layer. The "Sources" column lists the
 tools that produce the id.

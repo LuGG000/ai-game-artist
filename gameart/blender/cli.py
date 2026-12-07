@@ -3,6 +3,7 @@
 A module that offers a command defines add_command(commands) and is listed in run.COMMAND_MODULES.
 """
 import json
+from contextlib import contextmanager
 from pathlib import Path
 
 import bpy
@@ -53,6 +54,54 @@ def load_settings(args, asset):
     if not args.profile:
         return {}
     return profiles.resolve_settings(profiles.load_profile(args.profile), asset, args.asset_class, args.target)[1]
+
+
+def add_setting_arguments(parser):
+    parser.add_argument(
+        "--set", action="append", default=[], metavar="KEY=VALUE",
+        help="Set one setting, e.g. export.format=GLB; the value is JSON or a plain string; wins over the profile",
+    )
+
+
+def apply_setting_arguments(settings, args):
+    """The settings with the --set arguments laid over them."""
+    for item in args.set:
+        key, separator, text = item.partition("=")
+        if not key or not separator:
+            raise ValueError(f"--set expects KEY=VALUE, got '{item}'")
+        try:
+            value = json.loads(text)
+        except json.JSONDecodeError:
+            value = text
+        for part in reversed(key.split(".")):
+            value = {part: value}
+        settings = profiles.merge(settings, value)
+    return settings
+
+
+def option(argument, settings, *path):
+    """The value of a command-line argument; when it was not given, the setting at path, which must exist."""
+    return argument if argument is not None else profiles.require_setting(settings, *path)
+
+
+@contextmanager
+def restored_selection():
+    """Run a block in object mode and leave selection, active object and mode of the view layer as found."""
+    view_layer = bpy.context.view_layer
+    active = view_layer.objects.active
+    active_name = active.name if active is not None else None
+    selected = {obj.name for obj in view_layer.objects if obj.select_get()}
+    mode = active.mode if active is not None else "OBJECT"
+    if mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    try:
+        yield
+    finally:
+        for obj in view_layer.objects:
+            obj.select_set(obj.name in selected)
+        view_layer.objects.active = view_layer.objects.get(active_name) if active_name else None
+        if mode != "OBJECT":
+            bpy.ops.object.mode_set(mode=mode)
 
 
 def write_result(result, output=None):
