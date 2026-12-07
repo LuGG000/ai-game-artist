@@ -10,7 +10,7 @@ profile; without a profile the validators only measure.
 
 | Path | Content |
 |---|---|
-| `gameart/` | Python package (standard library only, apart from `gameart/blender/`): profile loading and evaluation, `python -m gameart` |
+| `gameart/` | Python package (standard library only, apart from `gameart/blender/`): profile loading and evaluation, glTF measuring, review sheet, `python -m gameart` |
 | `gameart/blender/` | Blender-side measuring (runs inside Blender): `measure.py` and the headless entry `run.py` |
 | `schema/` | JSON Schema of the art profile |
 | `profiles/examples/` | Example profiles; no game inherits from them |
@@ -23,6 +23,27 @@ profile; without a profile the validators only measure.
 
 Tools write measurement documents; `python -m gameart evaluate` judges one against a game's profile.
 See `docs/profiles.md`.
+
+## glTF measuring
+
+```
+python -m gameart gltf-measure --file SM_Crate_01.glb [--validator gltf_validator.exe] [--profile art-profile.json] [--class prop] [--target handheld] [--output measurements.json]
+```
+
+Reads the `.glb` or `.gltf` itself (triangles, draw calls, texture sizes, world-space bounds, extensions, ...) and,
+with `--validator`, adds the glTF-Validator counts. Without `--profile` it prints the measurement document, with
+it the full report. Exit codes are those of `evaluate`. The ids are listed in `docs/measurements.md`;
+`gameart.gltf` also wraps `gltf-transform inspect` and `gltfpack`.
+
+## Review sheet
+
+```
+python -m gameart review-sheet --title SM_Crate_01 --output review.html --group "Blender=blender_front.png,blender_side.png" --group "Unity=unity_front.png" [--report report.json]
+```
+
+Writes one self-contained HTML file (images embedded, no scripts, no external requests) with the groups side by
+side, and with `--report` the summary and the rule table, failed rules marked. It is the page for the human
+sign-off of how the asset looks.
 
 ## Measuring in Blender
 
@@ -68,10 +89,12 @@ expected on `PATH`.
 ```
 set GAMEART_BLENDER=<path to blender.exe>
 set GAMEART_GLTF_VALIDATOR=<path to gltf_validator.exe>
+set GAMEART_TOOLS_DIR=<directory with gltf-transform installed>
+set GAMEART_GLTFPACK=<path to gltfpack.exe>
 uv run pytest
 ```
 
-Tests that need Blender or the validator are skipped when the variables are not set.
+Tests that need Blender or one of the tools are skipped when their variables are not set.
 
 ## License
 
