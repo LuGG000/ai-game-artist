@@ -66,8 +66,10 @@ In a live Blender the functions are called directly: `from gameart.blender impor
   between islands and between islands and the border, at `texture_size`. `rotate` lets islands turn by multiples of
   90 degrees. With `keep_scale` no island changes size (Blender's pack operator has `scale=False` for this). The
   islands then do not fit when they are too large, and `fits_unit_square` is false and some stay outside 0..1.
+  Blender's operator can also leave islands outside 0..1 that would fit (a barrel whose islands covered 65 % of the
+  square at the requested density, with 56 to 116 faces outside); then the rectangle packer below takes over.
   Returns `islands`, `coverage` (the sum of the faces' UV areas, which is the covered part of 0..1 when nothing
-  overlaps), `fits_unit_square`, and `scale_kept` with `island_scale_change`, the largest change of an island's
+  overlaps), `fits_unit_square`, `packer` (`blender` or `rectangles`, see below), and `scale_kept` with `island_scale_change`, the largest change of an island's
   density. `scale_kept` is measured, not assumed, so it is also false after a packing without `keep_scale`.
 - `make_lightmap_uv(obj, layer_name, padding_pixels, texture_size, rotate)` creates or updates the UV layer
   `layer_name` from a copy of the first layer: the islands are brought to the same texel density and packed, scaled
@@ -85,6 +87,20 @@ In a live Blender the functions are called directly: `from gameart.blender impor
 The packing places islands with Blender's `uv.pack_islands` into the tile 0..1 (`udim_source=ACTIVE_UDIM`) with the
 margin as an absolute distance (`margin_method=ADD`, `margin = padding_pixels / texture_size`) and rotation limited to
 multiples of 90 degrees (`rotate_method=CARDINAL`) so that the texels of an island stay aligned.
+
+**Rectangle packer.** With `keep_scale`, when the result of Blender's operator leaves a UV outside 0..1, `pack` starts
+again from the layout the islands had before and packs the bounding boxes of the islands, each enlarged by the
+padding, as rectangles into the square 0..1 minus the padding (MaxRects, best short side fit; the rectangles are
+sorted by falling area, longest side, width and height, and the first order that places all of them wins, so the
+result is the same on every run). With `rotate` a box may turn by 90 degrees, and the island with it; without it
+no island turns. The islands are only moved and turned, never scaled, so the texel density is untouched. The result
+says which packer made the layout: `packer` is `blender` or `rectangles`. When the rectangles do not fit either,
+Blender's result stays and `fits_unit_square` is false, as before; `fit_scale_factor` of `density` says by how much
+the density would have to drop.
+
+Packing bounding boxes wastes room for islands that are not rectangles: an L-shaped, tilted or curved island blocks
+its whole bounding box, so the layout can be looser than one that follows the shapes. That is why it only runs when
+Blender's result does not fit. `packer: rectangles` in a report tells you that the layout is a box layout.
 
 ## Measuring the layout
 

@@ -72,6 +72,14 @@ def build_meshes():
     )
     # One island of 100 square metres: it cannot fit 0..1 at 256 pixels per metre on a 1024 pixel texture.
     quads("UV_Big", [(10.0, 10.0)], [rect(0.0, 0.0, 1.0, 1.0)])
+    # Two squares of 500 pixels and sixteen strips of 55.5 x 500 pixels at 1024 pixels per metre, stacked on each
+    # other. They fit 0..1 with 8 pixels of padding (the squares side by side, the strips in a row below them), but
+    # Blender's pack operator does not find that.
+    for name in ("UV_Boxes", "UV_Boxes_Blender"):
+        quads(
+            name, [(500 / 1024, 500 / 1024)] * 2 + [(55.5 / 1024, 500 / 1024)] * 16,
+            [rect(0.0, 0.0, 500 / 1024, 500 / 1024)] * 2 + [rect(0.0, 0.0, 55.5 / 1024, 500 / 1024)] * 16,
+        )
     # Stacked and outside islands on the first layer.
     add_object(
         "UV_Lightmap", CUBE_VERTICES, CUBE_FACES, [rect(0.0, 0.0, 0.5, 0.5)] * 5 + [rect(0.8, 0.8, 1.6, 1.6)]
@@ -168,6 +176,16 @@ def run_density():
     return results
 
 
+def run_boxes():
+    boxes, blender = bpy.data.objects["UV_Boxes"], bpy.data.objects["UV_Boxes_Blender"]
+    uv._pack(blender, 8, 1024, True, scale=False)  # what the operator alone makes of it
+    return {
+        "blender_alone": measure.measure_object(blender, 1024),
+        "pack": uv.pack(boxes, 8, 1024, True, True),
+        "packed": measure.measure_object(boxes, 1024),
+    }
+
+
 def run_lightmap():
     obj = bpy.data.objects["UV_Lightmap"]
     before = hashlib.md5(uv_bytes(obj)).hexdigest()
@@ -258,7 +276,8 @@ def main(argv):
     build_meshes()
     bpy.ops.wm.save_as_mainfile(filepath=args.blend)
     result = {
-        "seams": run_seams(), "density": run_density(), "lightmap": run_lightmap(), "trims": run_trims(),
+        "seams": run_seams(), "density": run_density(), "boxes": run_boxes(), "lightmap": run_lightmap(),
+        "trims": run_trims(),
         "gaps": run_gaps(), "restore": run_restore(),
     }
     Path(args.result).write_text(json.dumps(result), encoding="utf-8")
