@@ -22,6 +22,12 @@ namespace LuGG.GameArt.Editor
 
         internal bool MakeStatic { get; set; }
 
-        internal bool ConfiguresPrefab => TargetSize.HasValue || Collider != ColliderKind.None || LodScreenHeights != null || MakeStatic;
+        /// <summary>Glob on the names of the child objects that are collision meshes; null converts none.</summary>
+        internal string CollisionObjects { get; set; }
+
+        internal bool CollisionConvex { get; set; }
+
+        internal bool ConfiguresPrefab =>
+            TargetSize.HasValue || Collider != ColliderKind.None || LodScreenHeights != null || MakeStatic || CollisionObjects != null;
     }
 }

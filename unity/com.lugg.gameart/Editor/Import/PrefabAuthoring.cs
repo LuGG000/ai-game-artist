@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace LuGG.GameArt.Editor
@@ -57,6 +58,32 @@ namespace LuGG.GameArt.Editor
                     AddMeshColliders(root, kind == ColliderKind.Convex, lods);
                     return;
             }
+        }
+
+        /// <summary>
+        /// Turns the child objects whose name matches the glob from rendered meshes into mesh colliders: the collider
+        /// uses the object's mesh, its renderer and mesh filter are removed. Returns how many were converted.
+        /// </summary>
+        internal static int ConvertCollisionObjects(GameObject root, string pattern, bool convex)
+        {
+            var name = new Regex("^" + Regex.Escape(pattern).Replace(@"\*", ".*").Replace(@"\?", ".") + "$");
+            var filters = root.GetComponentsInChildren<MeshFilter>(true)
+                .Where(filter => filter.transform != root.transform && filter.sharedMesh != null && name.IsMatch(filter.name))
+                .ToList();
+            if (filters.Count == 0)
+                throw ArtCommandException.InvalidUsage($"--collision-objects: the model has no child object with a mesh named like '{pattern}'.");
+
+            foreach (var filter in filters)
+            {
+                var collider = filter.gameObject.AddComponent<MeshCollider>();
+                collider.sharedMesh = filter.sharedMesh;
+                collider.convex = convex;
+                if (filter.TryGetComponent<Renderer>(out var renderer))
+                    Object.DestroyImmediate(renderer);
+                Object.DestroyImmediate(filter);
+            }
+
+            return filters.Count;
         }
 
         internal static void MakeStatic(GameObject root)
