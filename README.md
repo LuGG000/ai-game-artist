@@ -96,6 +96,12 @@ detached jobs with progress and cancel instead of through the Blender MCP socket
 id) from an object's own materials or from high-poly objects onto a low-poly object, with channel packing and an
 optional glTF-ready material. Every value comes from the art profile or an argument. See `docs/bake.md`.
 
+## Rigging
+
+`run.py -- rig-build`, `rig-bind`, `rig-check` and `rig-pose-test` build an armature from a bones list or a Rigify
+metarig, bind a mesh to it, measure bones and weights, and measure how the mesh deforms in test poses, with pictures;
+`export` writes the armature with its skinned meshes. See `docs/rigging.md`.
+
 ## Crate example
 
 ```

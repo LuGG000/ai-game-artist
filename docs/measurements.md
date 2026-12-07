@@ -70,7 +70,7 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `animations` | integer | Number of animations | gltf |
 | `skins` | integer | Number of skins | gltf |
 | `skinned_meshes` | integer | Skinned mesh renderers | unity |
-| `bones` | integer | Distinct bone transforms used by the skinned mesh renderers | unity |
+| `bones` | integer | Unity: distinct bone transforms used by the skinned mesh renderers. Blender: bones of the armature | blender, unity |
 | `blend_shapes` | integer | Blend shapes summed over the skinned meshes | unity |
 | `colliders` | integer | Collider components | unity |
 | `collider_types` | list of strings | Distinct collider component type names, sorted | unity |
@@ -96,6 +96,28 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `collision_max_distance` | number | Largest distance in metres from a sample point of the visual meshes to the collision surface; the samples are the vertices, edge midpoints and face centres | blender |
 | `sockets` | integer | Sockets of the asset: empties that match the socket pattern below the asset root | blender |
 | `socket_names` | list of strings | Names of the sockets, sorted | blender |
+| `deform_bones` | integer | Bones of the armature that deform (`use_deform`) | blender |
+| `bone_names`, `deform_bone_names` | list of strings | Names of all bones, and of the deform bones, sorted | blender |
+| `bone_chain_depth_max` | integer | Longest chain of bones from a root bone to a leaf, counted in bones; 1 when no bone has a parent | blender |
+| `root_bones` | integer | Bones without parent | blender |
+| `bones_invalid_transform` | integer | Bones whose rest transform is not finite (for example a roll that is not a number); the children of such a bone are counted too | blender |
+| `armature_scale_applied` | boolean | The armature object has scale 1 on every axis | blender |
+| `armature_rotation_applied` | boolean | The armature object has no rotation | blender |
+| `vertices_unweighted` | integer | Vertices of the skinned meshes without a weight above 0 in any deform bone's group | blender |
+| `vertex_influences_max` | integer | Most deform bones with a weight above 0 on one vertex | blender |
+| `vertices_over_influence_limit` | integer | Vertices with more deform bones than the influence limit; absent without a limit (`rig.bind.limit_influences`) | blender |
+| `weights_not_normalized` | integer | Weighted vertices whose deform weights do not sum to 1 within 0.0001; unweighted vertices are not counted | blender |
+| `deform_bones_without_weights`, `deform_bones_without_weights_names` | integer, list of strings | Deform bones that no vertex of the skinned meshes is weighted to, and their names, sorted | blender |
+| `vertex_groups_without_bone`, `vertex_groups_without_bone_names` | integer, list of strings | Vertex groups of the skinned meshes named like no bone of the armature, and their names, sorted | blender |
+| `mesh_armature_modifiers` | integer | Armature modifiers on the skinned mesh; with several meshes the largest count | blender |
+| `mesh_parented_to_armature` | boolean | Every skinned mesh has an armature as parent | blender |
+| `shape_keys` | integer | Shape keys of the skinned meshes, the basis key not counted | blender |
+| `symmetry_weight_error_max` | number | Largest difference between the weight of a vertex for a left bone and the weight of its mirror vertex for the matching right bone; absent without `rig.symmetry.*`, without bone pairs or without mirror vertices | blender |
+| `symmetry_vertices_unmatched` | integer | Vertices that have no vertex at their mirrored position; present with `rig.symmetry.*` | blender |
+| `pose_volume_ratio` | number | Volume of the mesh in a test pose over its volume at rest; absent for meshes that are not closed. Measured per pose, asset `<mesh>\|<pose>` | blender |
+| `pose_self_intersections` | integer | Pairs of triangles of the posed mesh that intersect and share no vertex; pairs that exist at rest are included, `rig-pose-test` reports the rest count next to it | blender |
+| `pose_stretch_max`, `pose_compress_max` | number | Largest ratio of an edge's length in the pose to its length at rest, and the largest ratio of rest length to pose length | blender |
+| `pose_face_flips` | integer | Faces whose normal turned by more than 90 degrees from the rest normal moved by the face's dominant bone, see `docs/rigging.md` | blender |
 | `silhouette_iou_<view>` | number | Intersection over union, 0..1, of the object's silhouette and the one in the reference image of the view (`front`, `back`, `left`, `right`, `top`), both fitted to the same bounding box | blender |
 | `silhouette_coverage_object_only_<view>`, `silhouette_coverage_reference_only_<view>` | number | Fraction of the union of both silhouettes that only the object, or only the reference image, covers | blender |
 | `silhouette_aspect_object_<view>`, `silhouette_aspect_reference_<view>` | number | Width over height of the bounding box of the object's silhouette, or of the reference silhouette | blender |

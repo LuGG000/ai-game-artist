@@ -111,7 +111,7 @@ def measure_object(
     origin = np.array(obj.matrix_world.translation) * unit_scale
     center = (bounds_min + bounds_max) / 2
     materials = list(dict.fromkeys(material for part in parts for material in part.materials))
-    transforms = [_transform(transformed) for transformed in [obj, *descendants]]
+    transforms = [transform_applied(transformed) for transformed in [obj, *descendants]]
 
     measurements = {
         "name": obj.name,
@@ -170,7 +170,7 @@ def _plain(value):
     return value
 
 
-def _transform(obj):
+def transform_applied(obj):
     """Return (scale applied, rotation applied) of the object's own transform; parents are not considered."""
     scale = np.array(obj.scale)
     basis = np.array(obj.matrix_basis.to_3x3())
