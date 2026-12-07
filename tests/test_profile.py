@@ -197,4 +197,23 @@ def test_cli_prints_resolved_settings(tmp_path, capsys):
     assert cli.main(["settings", "--profile", str(profile), "--asset", "SM_Crate_01"]) == 0
     assert json.loads(capsys.readouterr().out) == {
         "asset": "SM_Crate_01", "profile": "game", "class": "prop", "settings": {"export": {"format": "GLB"}},
+        "documents": {},
+    }
+
+
+def test_documents_are_resolved_next_to_the_file_that_names_them(tmp_path):
+    studio = tmp_path / "studio"
+    studio.mkdir()
+    (studio / "studio.json").write_text(
+        json.dumps({"name": "studio", "documents": {"naming": "naming.md", "style_guide": "style.md"}})
+    )
+    (tmp_path / "game.json").write_text(
+        json.dumps({"name": "game", "extends": "studio/studio.json", "documents": {"style_guide": "art/style.md"}})
+    )
+
+    documents = profiles.load_profile(tmp_path / "game.json")["documents"]
+
+    assert documents == {
+        "naming": str(studio / "naming.md"),
+        "style_guide": str(tmp_path / "art" / "style.md"),
     }

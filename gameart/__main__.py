@@ -53,7 +53,15 @@ def evaluate(args):
 def settings(args):
     profile = profiles.load_profile(args.profile)
     class_name, resolved = profiles.resolve_settings(profile, args.asset, args.asset_class, args.target)
-    write_json({"asset": args.asset, "profile": profile.get("name"), "class": class_name, "settings": resolved})
+    write_json(
+        {
+            "asset": args.asset,
+            "profile": profile.get("name"),
+            "class": class_name,
+            "settings": resolved,
+            "documents": profile.get("documents", {}),
+        }
+    )
     return 0
 
 

@@ -36,6 +36,7 @@ TEMPORARY_SCENE = "gameart_export_check"
 FORMATS = {"GLB": ".glb", "GLTF_SEPARATE": ".gltf", "FBX": ".fbx"}
 SELECTIONS = ("object_and_children",)
 FBX_ENUMS = ("axis_forward", "axis_up", "mesh_smooth_type")
+SKIN_OPTIONS = ("skinning", "deform_bones_only", "animations", "rest_position")  # Needed for armatures, glTF only.
 BLENDER_SUFFIX = re.compile(r"\.\d{3}$")  # Blender renames an imported datablock whose name exists already.
 DELTAS = {  # Check id -> measurement id; a delta is the largest absolute difference of its checks.
     "triangles": "export_triangles_delta",
@@ -58,9 +59,7 @@ def export_asset(obj_or_objects, path, settings):
     triangles that the measurement counts. The selection, the active object and the mode are restored.
     """
     roots = [obj_or_objects] if isinstance(obj_or_objects, bpy.types.Object) else list(obj_or_objects)
-    options = _read_options(settings)
-    excluded = _excluded_objects(options["exclude_collections"])
-    objects = list(dict.fromkeys(obj for root in roots for obj in _asset_objects(root, excluded)))
+    options, _, objects = _read_asset_options(roots, settings)
     meshes = [obj for obj in objects if obj.type == "MESH"]
     if not meshes:
         raise ValueError(f"Nothing to export: {[root.name for root in roots]} has no mesh geometry")
@@ -92,12 +91,16 @@ def verify_export(root, path, settings):
     be equal. Vertex counts are only reported, because seams split vertices. The temporary scene and
     everything it imported are removed again.
 
+    A skinned asset is measured in the rest pose when `export.rest_position` is set, and a glTF also gets the
+    checks `skins` and `joints` (the armatures, and their bones or only their deform bones, against the skins and
+    joints of the file) and, without `export.animations`, `animations` equal to 0.
+
     With a glTF that is not Y-up the pivot is not compared: gameart.gltf measures the height along glTF Y.
     """
-    options = _read_options(settings)
-    excluded = _excluded_objects(options["exclude_collections"])
-    source = measure_object(root, exclude=excluded)
-    uv_layers_max = max(len(obj.data.uv_layers) for obj in _asset_objects(root, excluded) if obj.type == "MESH")
+    options, excluded, objects = _read_asset_options([root], settings)
+    with _rest_pose(objects, options):
+        source = measure_object(root, exclude=excluded)
+    uv_layers_max = max(len(obj.data.uv_layers) for obj in objects if obj.type == "MESH")
     gltf_format = options["format"] != "FBX"
     y_up = options.get("y_up", True)
     checks = []
@@ -118,6 +121,8 @@ def verify_export(root, path, settings):
             )
         _compare(checks, "gltf", "uv_sets_max", uv_layers_max, exported["uv_sets_max"])
         vertices["gltf"] = exported["vertices"]
+        if "skin" in options:
+            _compare_skins(checks, objects, options["skin"], gltf.read_gltf(path))
 
     with _imported(path, options) as (roots, scene):
         if len(roots) != 1:
@@ -177,6 +182,18 @@ def _operator_ids(operator, prop):
     return [item.identifier for item in operator.get_rna_type().properties[prop].enum_items]
 
 
+def _read_asset_options(roots, settings):
+    """Return (options, excluded objects, objects of the asset); a skinned asset also needs the `skin` options."""
+    options = _read_options(settings)
+    excluded = _excluded_objects(options["exclude_collections"])
+    objects = list(dict.fromkeys(obj for root in roots for obj in _asset_objects(root, excluded)))
+    if any(obj.type == "ARMATURE" or any(modifier.type == "ARMATURE" for modifier in obj.modifiers) for obj in objects):
+        if options["format"] == "FBX":
+            raise ValueError("A skinned asset is exported to glTF only; the FBX export of armatures is not supported")
+        options["skin"] = {key: _flag(settings, key) for key in SKIN_OPTIONS}
+    return options, excluded, objects
+
+
 def _read_options(settings):
     """Validate the `export` settings and return the values the format needs."""
     options = {
@@ -234,12 +251,20 @@ def _asset_objects(root, excluded):
 def _triangulated_copies(meshes, options):
     """While active, every mesh object holds a triangulated copy of its mesh, if the settings ask for it.
 
-    The copy has the modifiers applied when `apply_modifiers` is set, so the exporter must not apply them again.
-    The original meshes are put back and the copies are removed afterwards.
+    The copy has the modifiers applied when `apply_modifiers` is set, so the exporter must not apply them again;
+    Armature modifiers are left out, as the exporter leaves them out. The original meshes are put back and the
+    copies are removed afterwards.
     """
     if not options["triangulate"]:
         yield
         return
+    # The exporter skins the mesh itself, so a copy must not be deformed by the armature already.
+    armature_modifiers = [
+        modifier for obj in meshes for modifier in obj.modifiers
+        if modifier.type == "ARMATURE" and modifier.show_viewport
+    ]
+    for modifier in armature_modifiers:
+        modifier.show_viewport = False
     depsgraph = bpy.context.evaluated_depsgraph_get()
     originals = {}
     try:
@@ -263,6 +288,8 @@ def _triangulated_copies(meshes, options):
             copy = obj.data
             obj.data = original
             bpy.data.meshes.remove(copy)
+        for modifier in armature_modifiers:
+            modifier.show_viewport = True
 
 
 def _run_exporter(path, options):
@@ -274,11 +301,16 @@ def _run_exporter(path, options):
             use_tspace=options["tangents"], **options["fbx"],
         )
         return
+    skin = options.get("skin")
+    skin_arguments = {} if skin is None else {
+        "export_skins": skin["skinning"], "export_def_bones": skin["deform_bones_only"],
+        "export_animations": skin["animations"], "export_rest_position_armature": skin["rest_position"],
+    }
     bpy.ops.export_scene.gltf(
         filepath=str(path), export_format=options["format"], use_active_scene=True, use_selection=True,
         export_apply=exporter_applies, export_tangents=options["tangents"], export_yup=options["y_up"],
         export_image_format=options["image_format"],
-        export_vertex_color="ACTIVE" if options["vertex_colors"] else "NONE",
+        export_vertex_color="ACTIVE" if options["vertex_colors"] else "NONE", **skin_arguments,
     )
 
 
@@ -286,6 +318,8 @@ def _run_exporter(path, options):
 def _imported(path, options):
     """Import the file into a temporary scene; yield its top-level objects and the scene, remove it all afterwards."""
     before = set(bpy.data.user_map())
+    window = bpy.context.window
+    window_scene = window.scene if window else None  # the glTF importer switches the window to the scene of an armature
     scene = bpy.data.scenes.new(TEMPORARY_SCENE)
     try:
         with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
@@ -296,10 +330,43 @@ def _imported(path, options):
                     global_scale=1.0 / fbx["global_scale"],
                 )
             else:
-                bpy.ops.import_scene.gltf(filepath=str(path))
+                # The importer's bone shape is only for display and needs an active object the temporary scene lacks.
+                bpy.ops.import_scene.gltf(filepath=str(path), disable_bone_shape=True)
         yield [obj for obj in scene.objects if obj.parent is None], scene
     finally:
+        if window:
+            window.scene = window_scene
         bpy.data.batch_remove(set(bpy.data.user_map()) - before)
+
+
+@contextmanager
+def _rest_pose(objects, options):
+    """While active, the armatures of the asset are in rest pose if the settings export the rest position."""
+    wanted = options.get("skin", {}).get("rest_position")
+    armatures = [obj.data for obj in objects if obj.type == "ARMATURE"] if wanted else []
+    found = [(armature, armature.pose_position) for armature in armatures]
+    for armature in armatures:
+        armature.pose_position = "REST"
+    try:
+        yield
+    finally:
+        for armature, position in found:
+            armature.pose_position = position
+
+
+def _compare_skins(checks, objects, skin, document):
+    """Compare the armatures and bones of the asset with the skins and joints of a glTF document."""
+    armatures = [obj for obj in objects if obj.type == "ARMATURE"]
+    bones = [
+        bone for armature in armatures for bone in armature.data.bones
+        if bone.use_deform or not skin["deform_bones_only"]
+    ]
+    skins = document.get("skins", [])
+    joints = sum(len(entry["joints"]) for entry in skins)
+    _compare(checks, "gltf", "skins", len(armatures) if skin["skinning"] else 0, len(skins))
+    _compare(checks, "gltf", "joints", len(bones) if skin["skinning"] else 0, joints)
+    if not skin["animations"]:
+        _compare(checks, "gltf", "animations", 0, len(document.get("animations", [])))
 
 
 def _sizes(measurements):
@@ -382,6 +449,7 @@ def _plan_exports(args, profile):
         if obj in excluded:
             print(f"skipped '{obj.name}': it is in an excluded collection", file=sys.stderr)
             continue
+        _read_asset_options([obj], settings)  # a skinned asset needs its settings before anything is written
         plans.append((obj, class_name, settings, output_dir / _relative_path(settings, obj.name, class_name)))
     if not plans:
         raise ValueError("Every selected object is in an excluded collection")

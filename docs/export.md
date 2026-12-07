@@ -50,6 +50,14 @@ Each result adds to the report: `path`, `format`, `verified` (true, false, or nu
   from `export.fbx.colors_type`.
 - FBX: `export.tangents` is the exporter's tangent space; everything else of the FBX exporter keeps Blender's
   defaults apart from the `export.fbx.*` keys. `export.y_up` and `export.image_format` are glTF only.
+- Skinned assets (`docs/rigging.md`): an asset that holds an armature or a mesh with an Armature modifier is one
+  asset with the armature as its root (pass the armature to `--object`; its skinned meshes are children). The
+  glTF exporter's skin options come from settings, all four required for such an asset: `export.skinning`
+  (`export_skins`), `export.deform_bones_only` (`export_def_bones`: only the deform bones become joints, which a
+  Rigify rig needs because its control bones are not for the engine), `export.animations` (`export_animations`) and
+  `export.rest_position` (`export_rest_position_armature`). Assets without an armature need none of them. FBX is
+  refused for skinned assets. The armature modifiers are left out of a triangulated copy, as the exporter leaves
+  them out of the modifiers it applies, so a bent armature is not deformed twice.
 - The selection, the active object and the mode of the session are restored, and no temporary data stays in it.
   The glTF mesh of a triangulated copy carries Blender's `.001` suffix; node names are those of the objects.
 
@@ -66,6 +74,11 @@ Each result adds to the report: `path`, `format`, `verified` (true, false, or nu
 Compared: triangles, material count, material names, the bounding box size per axis (tolerance
 `BOUNDS_TOLERANCE`, 0.1 mm, because files store float32), `pivot_to_lowest_point`, and the UV layers. Vertex
 counts are reported and not judged, since seams split vertices.
+
+For a skinned asset the source is measured in rest pose when `export.rest_position` is true, and a glTF gets two
+more checks from `gameart.gltf.read_gltf`: `skins` (one per armature) and `joints` (the deform bones of the
+armatures, or all bones without `export.deform_bones_only`). Without `export.animations` the file must hold no
+animation (`animations` equal to 0). A mesh with no weights is not skinned by the exporter, so `skins` fails for it.
 
 The axes are converted explicitly. A glTF with Y up is compared with the Blender sizes `(x, z, y)`. A glTF with
 `export.y_up` false keeps Blender's axes in the file but is imported as if it had Y up, so the re-imported object
@@ -86,8 +99,11 @@ triangulated). Copy what fits into the game's own profile, or `extends` it.
 
 Verified by tests: GLB and GLTF_SEPARATE export with the Unity example, evaluated modifiers, the exclusion of
 collections, batch export, the axis conversion in both directions, the failure of a wrong export, and FBX with
-axes `-Z`/`Y`, scale 1 and unit scale applied, re-imported with the same axes.
+axes `-Z`/`Y`, scale 1 and unit scale applied, re-imported with the same axes; skinned assets: a two-bone arm, a rig
+with a non-deforming root with and without `export.deform_bones_only`, a bent armature (exported in rest pose) and a
+generated Rigify rig (160 joints, glTF-Validator without errors).
 
 Not verified: FBX in Unity itself (only the Blender round trip), FBX with another scale, `WEBP` and `NONE` image
-formats, vertex colours with real colour data, animated or skinned assets, objects with shape keys, and a scene
-unit scale other than 1 (it shows up as a failed comparison).
+formats, vertex colours with real colour data, animated assets (`export.animations` true), skinned FBX (refused),
+skinned assets in Unity, objects with shape keys, and a scene unit scale other than 1 (it shows up as a failed
+comparison).

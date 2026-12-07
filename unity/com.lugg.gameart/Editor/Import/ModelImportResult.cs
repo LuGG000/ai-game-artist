@@ -25,6 +25,10 @@ namespace LuGG.GameArt.Editor
         [JsonProperty("static")]
         public bool IsStatic { get; set; }
 
+        /// <summary>Child objects that were turned from a rendered mesh into a mesh collider.</summary>
+        [JsonProperty("collision_objects")]
+        public int CollisionObjects { get; set; }
+
         /// <summary>Measurements of the prefab, or of the model asset when no prefab was requested.</summary>
         [JsonProperty("measurement")]
         public MeasurementDocument Measurement { get; set; }
