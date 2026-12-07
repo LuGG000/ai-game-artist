@@ -1,0 +1,25 @@
+{
+    "name": "LuGG.GameArt.Editor.Tests",
+    "rootNamespace": "LuGG.GameArt.Editor.Tests",
+    "references": [
+        "LuGG.GameArt.Editor",
+        "Unity.Pipeline.Attributes",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

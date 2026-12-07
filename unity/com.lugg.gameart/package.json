@@ -1,0 +1,18 @@
+{
+  "name": "com.lugg.gameart",
+  "displayName": "Game Art Pipeline",
+  "version": "0.1.0",
+  "unity": "6000.3",
+  "description": "Custom Unity CLI commands (group 'art') that measure, import and review 3D game assets. The commands only measure and act on their arguments; the per-game art profile decides what the numbers mean.",
+  "keywords": [
+    "art",
+    "pipeline",
+    "glb",
+    "measurement"
+  ],
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "com.unity.pipeline": "1.0.1",
+    "com.unity.cloud.gltfast": "6.21.0"
+  }
+}

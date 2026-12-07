@@ -15,6 +15,7 @@ profile; without a profile the validators only measure.
 | `profiles/examples/` | Example profiles; no game inherits from them |
 | `docs/` | Profile format and measurement ids |
 | `skills/` | Agent skills |
+| `unity/com.lugg.gameart/` | Unity package: the `art` CLI commands (measure, import, review) and their tests |
 | `examples/crate/` | End-to-end test asset: model, bake, export, reference render, Unity import |
 | `tests/` | pytest tests |
 
@@ -35,6 +36,51 @@ unity command script run --file examples/crate/unity/CrateImport.cs --entry Crat
 
 The bake runs headless because long jobs time out on the Blender MCP socket. `model_crate.build_crate()` can
 also be called in a live Blender.
+
+## Unity package
+
+`unity/com.lugg.gameart` (Unity 6000.3, editor only) adds the `art` group to the Unity CLI through the Pipeline
+package: `unity command art ...`. The commands only measure and act on their arguments; they never judge. The
+game's art profile decides what the numbers mean, see `docs/profiles.md`.
+
+Add it to a project in `Packages/manifest.json`, from git:
+
+```json
+"com.lugg.gameart": "https://github.com/LuGG000/ai-game-artist.git?path=/unity/com.lugg.gameart"
+```
+
+or from a local checkout:
+
+```json
+"com.lugg.gameart": "file:C:/path/to/ai-game-artist/unity/com.lugg.gameart"
+```
+
+The package needs `com.unity.pipeline` and `com.unity.cloud.gltfast`, which Unity installs with it. List the
+commands with `unity command art`.
+
+Measure a model asset or a scene object and get a measurement document (ids in `docs/measurements.md`):
+
+```
+unity command art measure --asset Assets/Art/Crate/SM_Crate_01.glb --output crate.measure.json
+```
+
+Import a GLB, glTF or FBX and save a prefab variant with the settings you pass. Without a setting nothing is
+assumed: no scaling, no collider, no LOD group, not static. LOD levels are the child objects named `<name>_LOD0`,
+`<name>_LOD1`, ...; their screen heights are passed with `--lod-screen-heights`:
+
+```
+unity command art import --source C:/models/SM_Crate_01.glb --destination Assets/Art/Crate/SM_Crate_01.glb --prefab Assets/Art/Crate/SM_Crate_01.prefab --target-size 1 --collider box
+```
+
+Render the object alone, with its own lights and no shadows, so that the open scene does not change the picture:
+
+```
+unity command art review --asset Assets/Art/Crate/SM_Crate_01.prefab --output-dir reviews/crate --views front,top,three_quarter --turntable-frames 8
+```
+
+The tests run in the Editor: add the package to `"testables"` in the project's manifest, then
+`unity command test run --filter-type Assembly --filter LuGG.GameArt.Editor.Tests`. Set `GAMEART_TEST_GLB` to a GLB
+file in the Editor's environment to include the import test that uses a real model.
 
 ## Requirements
 
