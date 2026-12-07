@@ -29,7 +29,10 @@ def merge(base, override):
 
 
 def load_profile(path):
-    """Read a profile file and merge it over the profile it extends."""
+    """Read a profile file and merge it over the profile it extends.
+
+    The paths under "documents" are made absolute, each relative to the file that names it.
+    """
     return _load_profile(Path(path).resolve(), ())
 
 
@@ -40,6 +43,8 @@ def _load_profile(path, seen):
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise ProfileError(f"Cannot read profile '{path}': {error}") from error
+    if "documents" in data:
+        data["documents"] = {name: str((path.parent / file).resolve()) for name, file in data["documents"].items()}
     parent = data.pop("extends", None)
     if parent is None:
         return data

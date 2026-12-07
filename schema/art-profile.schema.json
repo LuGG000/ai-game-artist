@@ -11,6 +11,11 @@
     "name": { "type": "string", "description": "Name of the profile, shown in reports." },
     "description": { "type": "string" },
     "extends": { "type": "string", "description": "Path of a parent profile, relative to this file." },
+    "documents": {
+      "type": "object",
+      "description": "Documents of the game that an agent reads before it works on assets, such as a style guide, a naming scheme or PBR reference values. Name to path, relative to this file.",
+      "additionalProperties": { "type": "string" }
+    },
     "classes": {
       "type": "object",
       "description": "Asset classes, named freely by the game.",

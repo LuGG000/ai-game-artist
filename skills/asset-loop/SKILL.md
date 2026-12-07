@@ -7,7 +7,8 @@ description: Runs a 3D game asset through the whole loop of this toolkit, from a
 
 Build, measure, fix, repeat. Numbers and pictures decide, not impressions. Every budget and every setting comes
 from the game's art profile (`docs/profiles.md`, `docs/settings.md`); if the game has none yet, use the
-`create-art-profile` skill first. Never fall back to numbers from an example profile.
+`create-art-profile` skill first. Never fall back to numbers from an example profile. Load the game's rules and
+documents with the `studio-rules` skill before the first step.
 
 `BLENDER` is the Blender executable, `RUN` is `gameart/blender/run.py` of this toolkit, `P` the game's profile.
 Headless commands look like:
