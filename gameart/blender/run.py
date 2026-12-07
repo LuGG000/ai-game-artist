@@ -4,6 +4,7 @@
 
 Each command lives in the module that implements it; `run.py -- <command> --help` lists its options.
 
+    bake      Bake maps to textures, self or high-to-low (bake.py)
     measure   Measure objects and optionally judge them against an art profile (measure.py)
 
 A result goes to --output. Without it, it is printed to stdout as a single line that starts with "gameart " and
@@ -19,10 +20,12 @@ from pathlib import Path
 # Blender does not know the repository; make `import gameart` work for a script started from anywhere.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from gameart.blender import bake  # noqa: E402
 from gameart.blender import cli  # noqa: E402
 from gameart.blender import measure  # noqa: E402
 
 COMMAND_MODULES = (
+    bake,
     measure,
 )
 
