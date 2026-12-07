@@ -33,7 +33,10 @@ python -m gameart blender-start
 
 `tools` prints the programs of this machine with paths and versions, whether the Blender MCP and a Unity Editor
 are running, the commands that start them, every command of the toolkit and every skill. The paths are kept in a
-machine file in the user's configuration directory (or where `GAMEART_MACHINE` points).
+machine file in the user's configuration directory (or where `GAMEART_MACHINE` points). `tools` also prints the
+command line prefix that runs `python -m gameart` from any folder (`invoke`, normally
+`uv run --project "<this folder>" python -m gameart`); plain `python -m gameart` needs a Python with the toolkit
+on its path.
 
 The repository is also a Claude Code plugin (`.claude-plugin/`): `claude plugin marketplace add <this folder>`,
 then `claude plugin install game-art@ai-game-artist`. It makes the skills and the `3d-artist` agent

@@ -73,6 +73,18 @@ def test_the_listing_names_every_command_and_skill(machine, capsys):
     assert all(listing["skills"].values())
 
 
+def test_the_listing_gives_the_command_line_that_runs_the_cli_from_any_folder(machine, capsys, monkeypatch):
+    run(capsys, "tools", "--init", "--blender", sys.executable)
+
+    monkeypatch.setattr(tools.shutil, "which", lambda name: "uv.exe" if name == "uv" else None)
+    _, output = run(capsys, "tools")
+    assert json.loads(output.out)["invoke"] == f'uv run --project "{ROOT}" python -m gameart'
+
+    monkeypatch.setattr(tools.shutil, "which", lambda name: None)
+    _, output = run(capsys, "tools")
+    assert json.loads(output.out)["invoke"] == f'"{sys.executable}" -m gameart'
+
+
 def test_the_toolbox_skill_names_only_skills_that_exist():
     text = (ROOT / "skills" / "toolbox" / "SKILL.md").read_text(encoding="utf-8")
     table = text.split("## 3.")[1].split("## Rules")[0]

@@ -123,6 +123,13 @@ def skills():
     return found
 
 
+def invoke_prefix():
+    """The command line that runs `python -m gameart` from any folder: through uv when it exists, else this Python."""
+    if shutil.which("uv"):
+        return f'uv run --project "{ROOT}" python -m gameart'
+    return f'"{sys.executable}" -m gameart'
+
+
 def inventory(cli_commands):
     """Everything an agent needs to choose and start its tools on this machine."""
     machine = load_machine()
@@ -146,9 +153,11 @@ def inventory(cli_commands):
     }
     port = machine.get("blender_mcp_port")
     blender = programs["blender"]["path"]
+    invoke = invoke_prefix()
     return {
         "machine_file": str(machine_file()),
         "toolkit": str(ROOT),
+        "invoke": invoke,
         "programs": programs,
         "directories": directories,
         "running": {
@@ -158,7 +167,7 @@ def inventory(cli_commands):
         "start": {
             "blender_headless": f'"{blender}" --background --factory-startup <file.blend> --python-exit-code 1 '
             f'--python "{RUN}" -- <command> [options]',
-            "blender_with_mcp": "python -m gameart blender-start",
+            "blender_with_mcp": f"{invoke} blender-start",
             "unity_editor": f'unity open "{machine.get("unity_project")}" --until-ready',
         },
         "commands": {
