@@ -226,9 +226,7 @@ def _measure_mesh(obj, mesh, unit_scale, lightmap_layer):
     )
 
     edge_faces = np.bincount(corner_edge, minlength=len(edges))
-    valence = np.bincount(edges.ravel(), minlength=len(points))
-    on_open_edge = np.zeros(len(points), bool)
-    on_open_edge[edges[edge_faces != 2].ravel()] = True
+    valence, on_open_edge = vertex_valence(edges, edge_faces, len(points))
 
     slots = obj.material_slots
     used_slots = np.unique(np.clip(_read(mesh.polygons, "material_index", np.int32), 0, max(len(slots) - 1, 0)))
@@ -275,6 +273,18 @@ def _measure_mesh(obj, mesh, unit_scale, lightmap_layer):
             face_of_corner, triangle_corners, triangle_face, face_count,
         ),
     )
+
+
+def vertex_valence(edges, edge_faces, vertex_count):
+    """Return (edges of every vertex, whether the vertex lies on an edge that does not belong to exactly two faces).
+
+    edges: (E, 2) vertex indices; edge_faces: (E,) number of faces of every edge. The pole ids of
+    docs/measurements.md count vertices by this valence; `poles_3` ignores vertices on open edges.
+    """
+    valence = np.bincount(edges.ravel(), minlength=vertex_count)
+    on_open_edge = np.zeros(vertex_count, bool)
+    on_open_edge[edges[edge_faces != 2].ravel()] = True
+    return valence, on_open_edge
 
 
 def _count_inconsistent_faces(face_size, corner_vert, corner_edge, edge_faces, face_volume):
@@ -633,7 +643,11 @@ def add_command(commands):
     parser = commands.add_parser("measure", help="Measure objects, optionally judge them against a profile")
     cli.add_object_arguments(parser)
     cli.add_profile_arguments(parser)
-    parser.add_argument("--texture-size", type=float, help="Texture side in pixels for the texel density")
+    parser.add_argument(
+        "--texture-size", type=float,
+        help="Texture side in pixels for the texel density; default: uv.texture_size of the profile, else the "
+        "largest image of the materials",
+    )
     parser.add_argument(
         "--lightmap-layer", help="UV layer measured as lightmap UV; default: uv.lightmap.layer of the profile settings"
     )
@@ -649,8 +663,10 @@ def _run_command(args):
     profile = profiles.load_profile(args.profile) if args.profile else None
     documents = []
     for obj in cli.select_objects(args):
-        lightmap_layer = args.lightmap_layer or _settings_layer(cli.load_settings(args, obj.name))
-        measurements = measure_object(obj, args.texture_size, lightmap_layer=lightmap_layer)
+        settings = cli.load_settings(args, obj.name)
+        lightmap_layer = args.lightmap_layer or _settings_layer(settings)
+        texture_size = args.texture_size or settings.get("uv", {}).get("texture_size")
+        measurements = measure_object(obj, texture_size, lightmap_layer=lightmap_layer)
         if profile is None:
             documents.append({"asset": obj.name, "source": cli.SOURCE, "measurements": measurements})
         else:

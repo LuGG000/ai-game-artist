@@ -95,7 +95,7 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `uv.unwrap.method` | string | `angle_based`, `conformal`, `minimum_stretch` or `smart_project` | `uv` (`--unwrap-method`) |
 | `uv.unwrap.angle` | number | Degrees; the angle limit of `smart_project`, required for that method | `uv` (`--unwrap-angle`) |
 | `uv.texel_density` | number | Pixels per metre every UV island is scaled to; the texel density picture of `diagnose` is coloured relative to it | `uv`, `diagnose` (`--texel-density`) |
-| `uv.texture_size` | number | Side of the square texture in pixels that texel density and padding refer to | `uv`, `diagnose` (`--texture-size`) |
+| `uv.texture_size` | number | Side of the square texture in pixels that texel density and padding refer to | `uv`, `diagnose`, `measure` (`--texture-size`) |
 | `uv.padding_pixels` | number | Pixels between packed islands and between islands and the border, at `uv.texture_size` | `uv` (`--padding-pixels`) |
 | `uv.pack.rotate` | boolean | Islands may turn by multiples of 90 degrees while packing | `uv` (`--pack-rotate`) |
 | `uv.pack.keep_scale` | boolean | Pack without changing island sizes. Optional: without it the scale is kept exactly when a density step ran earlier in the same command | `uv` (`--pack-keep-scale`) |
@@ -116,3 +116,26 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `bake.packing` | object | Channel-packed images: name to three or four entries, each a map id (`ao`, `metallic.r`) or a number | `bake`, optional |
 | `bake.fill` | object | Map id to the value (number, or 3 or 4 numbers) of texels no island covers | `bake`, optional |
 | `bake.uv_layer` | string | UV layer to bake onto; default the active one | `bake`, optional |
+| `retopo.recipe` | `quadriflow`, `voxel`, `decimate` | Recipe that turns the source into a low-poly | retopo (`--recipe`) |
+| `retopo.name` | string | Name pattern of the result object; `{name}` is the source's name, e.g. `{name}_low` | retopo (`--name`) |
+| `retopo.target_faces` | integer | `quadriflow`: face count the remesh aims at | retopo (`--target-faces`) |
+| `retopo.target_triangles` | integer | `decimate`: triangle count to collapse to; `voxel`: optional, collapse the voxel mesh to it. Not together with `retopo.ratio` | retopo (`--target-triangles`) |
+| `retopo.ratio` | number, above 0 up to 1 | `decimate`: share of the source's triangles to keep | retopo (`--ratio`) |
+| `retopo.voxel_size` | number, metres | `voxel`: edge length of a voxel; the object needs a uniform scale | retopo (`--voxel-size`) |
+| `retopo.quadriflow.use_symmetry`, `.preserve_sharp`, `.preserve_boundary`, `.preserve_attributes`, `.smooth_normals` | boolean | `quadriflow`: the options of Blender's QuadriFlow operator, all needed | retopo |
+| `retopo.quadriflow.seed` | integer, 0 or more | `quadriflow`: seed of the remesh | retopo |
+| `retopo.voxel.adaptivity` | number, 0 or more | `voxel`: how much flat areas are simplified | retopo |
+| `retopo.voxel.fix_poles`, `.preserve_volume`, `.preserve_attributes` | boolean | `voxel`: the options of Blender's voxel remesh, all needed | retopo |
+| `retopo.decimate.use_symmetry` | boolean | `decimate` and `voxel` with a triangle target: collapse symmetrically | retopo |
+| `retopo.decimate.symmetry_axis` | `X`, `Y`, `Z` | Needed when `retopo.decimate.use_symmetry` is true | retopo |
+| `retopo.merge_distance` | number, metres | Optional post step: merge vertices closer than this. Without it no merge | retopo (`--merge-distance`) |
+| `retopo.shrinkwrap` | boolean | Optional post step: project the result onto the source. Without it, or false, no shrinkwrap | retopo (`--shrinkwrap`) |
+| `retopo.shrinkwrap_method` | `NEAREST_SURFACEPOINT`, `NEAREST_VERTEX` | Needed with `retopo.shrinkwrap` | retopo |
+| `retopo.shrinkwrap_mode` | enum of the Shrinkwrap modifier's `wrap_mode`, e.g. `ON_SURFACE` | Needed with `retopo.shrinkwrap` | retopo |
+| `retopo.shrinkwrap_offset` | number, metres | Needed with `retopo.shrinkwrap`; distance kept from the source surface | retopo |
+| `retopo.triangulate` | boolean | Optional post step: triangulate the result. Without it, or false, none | retopo (`--triangulate`) |
+| `retopo.triangulate_quad_method`, `retopo.triangulate_ngon_method` | enums of the Triangulate modifier | Needed with `retopo.triangulate` | retopo |
+| `retopo.transfer_normals` | boolean | Optional post step: transfer the source's custom normals. Without it, or false, none | retopo (`--transfer-normals`) |
+| `retopo.transfer_normals_mapping` | enum of the Data Transfer modifier's `loop_mapping`, e.g. `POLYINTERP_LNORPROJ` | Needed with `retopo.transfer_normals` | retopo |
+| `edge_flow.joint_weight_min`, `edge_flow.joint_weight_max` | number, 0 to 1 | Weights strictly between them are the transition zone of a joint; needed when joints are measured | edge-flow (`--joint-weight-min`, `--joint-weight-max`) |
+| `rig.joint_groups` | list of strings | Vertex groups (or bone names) of the joints whose loops `edge-flow` counts; optional, `--joints` replaces it | edge-flow (`--joints`) |

@@ -8,12 +8,14 @@ Each command lives in the module that implements it; `run.py -- <command> --help
     bake               Bake maps to textures, self or high-to-low (bake.py)
     collision          Build the collision mesh of an asset and measure how tightly it fits (collision.py)
     diagnose           Render diagnostic pictures that show modelling defects (diagnostics.py)
+    edge-flow          Measure the edge flow of meshes: poles, loops, quad quality (retopo.py)
     export             Export assets to glTF or FBX and check the files against the source (export.py)
     lod                Build LOD levels below the asset root and measure them (lod.py)
     measure            Measure objects and optionally judge them against an art profile (measure.py)
     pivot              Move the origin of an object without moving its geometry (pivot.py)
     reference-compare  Measure the silhouette of an object against a reference image (reference.py)
     reference-setup    Place reference images in the orthographic views (reference.py)
+    retopo             Make a low-poly from a dense mesh with a recipe and measure the result (retopo.py)
     rig-bind           Bind meshes to an armature and clean the weights (rig.py)
     rig-build          Create the armature of a mesh from a bones list or a Rigify metarig (rig.py)
     rig-check          Measure the bones and the weights of a rig (rig.py)
@@ -43,6 +45,7 @@ from gameart.blender import lod  # noqa: E402
 from gameart.blender import measure  # noqa: E402
 from gameart.blender import pivot  # noqa: E402
 from gameart.blender import reference  # noqa: E402
+from gameart.blender import retopo  # noqa: E402
 from gameart.blender import rig  # noqa: E402
 from gameart.blender import sockets  # noqa: E402
 from gameart.blender import uv  # noqa: E402
@@ -56,6 +59,7 @@ COMMAND_MODULES = (
     measure,
     pivot,
     reference,
+    retopo,
     rig,
     sockets,
     uv,

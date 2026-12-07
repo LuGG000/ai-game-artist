@@ -79,6 +79,13 @@ levels, collision meshes, pivots and sockets that travel with the asset (`docs/l
 `run.py -- reference-setup` and `reference-compare` place reference images and measure silhouette overlap. See
 `docs/diagnostics.md` and `docs/reference.md`.
 
+## Retopology
+
+`run.py -- retopo --object SM_Rock_High --recipe quadriflow --target-faces 1500 --name '{name}_low' --profile art-profile.json`
+builds a low-poly from a dense mesh with QuadriFlow, voxel remesh or collapse decimate, with optional shrinkwrap, normal
+transfer, merge and triangulate steps, and measures its deviation from the source; `run.py -- edge-flow` measures poles,
+edge loops, quad quality and the loops at joints. See `docs/retopo.md`.
+
 ## UV pipeline
 
 `run.py -- uv --object SM_Crate_01 --steps seams,unwrap,density,pack,lightmap --profile art-profile.json --save out.blend`
@@ -143,8 +150,10 @@ unity command art measure --asset Assets/Art/Crate/SM_Crate_01.glb --output crat
 ```
 
 Import a GLB, glTF or FBX and save a prefab variant with the settings you pass. Without a setting nothing is
-assumed: no scaling, no collider, no LOD group, not static. LOD levels are the child objects named `<name>_LOD0`,
-`<name>_LOD1`, ...; their screen heights are passed with `--lod-screen-heights`:
+assumed: no scaling, no collider, no LOD group, not static, no collision objects. LOD levels are the child
+objects named `<name>_LOD0`, `<name>_LOD1`, ...; their screen heights are passed with `--lod-screen-heights`.
+Child objects that are collision meshes are named with `--collision-objects "<glob>"`; they become mesh
+colliders and are not rendered:
 
 ```
 unity command art import --source C:/models/SM_Crate_01.glb --destination Assets/Art/Crate/SM_Crate_01.glb --prefab Assets/Art/Crate/SM_Crate_01.prefab --target-size 1 --collider box
