@@ -1,0 +1,8 @@
+{
+  "name": "game-art",
+  "version": "0.1.0",
+  "description": "3D game-art toolkit: skills and an agent that build assets in Blender, check them with numbers and pictures, and bring them into a game engine. Every budget and style rule comes from the game's art profile.",
+  "author": {
+    "name": "LuGG000"
+  }
+}

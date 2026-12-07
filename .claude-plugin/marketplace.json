@@ -1,0 +1,12 @@
+{
+  "name": "ai-game-artist",
+  "description": "Toolkit for an AI-driven 3D game asset loop: Blender, glTF, game engine.",
+  "owner": { "name": "LuGG000" },
+  "plugins": [
+    {
+      "name": "game-art",
+      "source": "./",
+      "description": "Skills and an agent for 3D game-art work with Blender, glTF tools and a game engine."
+    }
+  ]
+}

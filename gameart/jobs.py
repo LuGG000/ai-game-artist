@@ -330,7 +330,8 @@ def _run_list(args):
 
 def add_command(commands):
     """Register `job` with the subcommands start, status, wait, cancel and list."""
-    parser = commands.add_parser("job", help="Run long commands as detached jobs: start, status, wait, cancel, list")
+    summary = "Run long commands as detached jobs: start, status, wait, cancel, list"
+    parser = commands.add_parser("job", help=summary, description=summary)
     actions = parser.add_subparsers(dest="action", required=True, metavar="{start,status,wait,cancel,list}")
 
     def add_action(name, run, description, job_id=True):
