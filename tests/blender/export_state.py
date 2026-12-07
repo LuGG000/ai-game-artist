@@ -1,6 +1,6 @@
 """Export and verify in a live-style session and print what the session looked like before and after.
 
-    blender --background --factory-startup export_scene.blend --python export_state.py -- --profile p.json --output-dir out
+    blender --background --factory-startup scene.blend --python export_state.py -- --profile p.json --output-dir out
 """
 import argparse
 import json

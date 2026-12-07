@@ -168,7 +168,8 @@ def test_selection_active_object_and_mode_are_restored_and_nothing_is_left_behin
     completed = run_blender(
         SCRIPTS / "export_state.py", "--profile", UNITY_EXPORT_PROFILE, "--output-dir", tmp_path, blend=scene
     )
-    state = json.loads(next(line for line in completed.stdout.splitlines() if line.startswith("state ")).split(" ", 1)[1])
+    line = next(line for line in completed.stdout.splitlines() if line.startswith("state "))
+    state = json.loads(line.split(" ", 1)[1])
 
     assert state["verified"] is True
     assert state["before"] == state["after"]

@@ -85,6 +85,12 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `export_pivot_delta` | number | Absolute difference of `pivot_to_lowest_point` between source and exported file | blender |
 | `export_uv_layers_delta` | integer | Absolute difference of the UV layers between source and exported file | blender |
 | `export_checks_failed` | integer | Checks of the export verification that failed, material names included | blender |
+| `collision_triangles` | integer | Triangles of the collision mesh | blender |
+| `collision_bounds_x`, `collision_bounds_y`, `collision_bounds_z` | number | Size of the world-space bounding box of the collision mesh on one axis | blender |
+| `collision_volume_ratio` | number | Volume of the collision mesh over the volume of the box of the visual meshes, both in the axes of the asset root; 1 for a box. Absent when the visual meshes are flat | blender |
+| `collision_max_distance` | number | Largest distance in metres from a sample point of the visual meshes to the collision surface; the samples are the vertices, edge midpoints and face centres | blender |
+| `sockets` | integer | Sockets of the asset: empties that match the socket pattern below the asset root | blender |
+| `socket_names` | list of strings | Names of the sockets, sorted | blender |
 
 The UV ids except `uv_layers` are absent when a measured mesh has no UV layer. The "Sources" column lists the
 tools that produce the id.

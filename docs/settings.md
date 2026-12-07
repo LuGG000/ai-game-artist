@@ -66,3 +66,8 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `lod.preserve_uv_seams` | boolean | `planar` only (needed there): do not dissolve across UV seams and UV borders. Not available for the other methods; a true value is an error | lod |
 | `lod.preserve_sharp` | boolean | `planar` only (needed there): do not dissolve across sharp edges. A true value is an error for the other methods | lod |
 | `lod.preserve_boundaries` | boolean | `planar` only (needed there): keep the open borders of the mesh. A true value is an error for the other methods | lod |
+| `collision.kind` | `box`, `convex_hull`, `decimated_hull` | Kind of collision mesh | collision |
+| `collision.name` | string | Name pattern of the collision object; `{name}` is the name of the asset root, e.g. `{name}_COL` or `UCX_{name}_00` | collision |
+| `collision.max_triangles` | integer | Triangle limit of a `decimated_hull`, at least 4; needed for that kind only | collision |
+| `pivot.origin` | `base_center`, `center`, `bounds_min` or `[x, y, z]` | Where the origin goes; `[x, y, z]` is a world position | pivot |
+| `sockets.pattern` | string | Glob on the names of the empties that count as sockets, e.g. `SOCKET_*` | sockets |

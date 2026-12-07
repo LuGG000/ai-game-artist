@@ -11,7 +11,9 @@ from the game's art profile (`settings.export`, see `docs/settings.md`) or from 
 
 ## Steps
 
-1. Measure the asset first and fix what the profile rejects (`validate-asset` skill).
+1. Measure the asset first and fix what the profile rejects (`validate-asset` skill). Apply scale and rotation,
+   and add LOD levels, a collision mesh and sockets, with the `lod-and-collision` skill; they are exported as
+   children of the asset root. Headless, the export needs the file that holds these changes (`--save`).
 2. Make sure the profile has an `export` group for the asset's class. If it has none, ask the user which engine
    it is for. `profiles/examples/unity-export.json` is an example for Unity with glTFast; copy values from it
    only when the user agrees.

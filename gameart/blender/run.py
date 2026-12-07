@@ -7,6 +7,10 @@ Each command lives in the module that implements it; `run.py -- <command> --help
     measure   Measure objects and optionally judge them against an art profile (measure.py)
     export    Export assets to glTF or FBX and check the files against the source (export.py)
     lod       Build LOD levels below the asset root and measure them (lod.py)
+    collision Build the collision mesh of an asset and measure how tightly it fits (collision.py)
+    pivot     Move the origin of an object without moving its geometry (pivot.py)
+    apply-transforms  Bake location, rotation or scale into the mesh (pivot.py)
+    sockets   List the sockets of an asset (sockets.py)
 
 A result goes to --output. Without it, it is printed to stdout as a single line that starts with "gameart " and
 holds the JSON, because Blender writes its own log lines to stdout too.
@@ -22,14 +26,20 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from gameart.blender import cli  # noqa: E402
+from gameart.blender import collision  # noqa: E402
 from gameart.blender import export  # noqa: E402
 from gameart.blender import lod  # noqa: E402
 from gameart.blender import measure  # noqa: E402
+from gameart.blender import pivot  # noqa: E402
+from gameart.blender import sockets  # noqa: E402
 
 COMMAND_MODULES = (
     measure,
     export,
     lod,
+    collision,
+    pivot,
+    sockets,
 )
 
 
