@@ -44,6 +44,11 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `uv_coverage` | number | Fraction of the 0..1 UV square covered by faces | blender |
 | `uv_raster_resolution` | integer | Edge length of the sample grid behind `uv_overlapping_faces` and `uv_coverage`; overlaps and gaps smaller than one cell are not seen | blender |
 | `uv_zero_area_faces` | integer | Faces with a UV area below 1e-9 square UV units | blender |
+| `uv_islands` | integer | UV islands of the active UV layer: sets of faces connected along edges where both faces have the same UV coordinates at both ends | blender |
+| `uv_island_min_gap_pixels` | number | Smallest distance in pixels, at `texture_size_used`, between two islands and between an island and the border of 0..1; 0 for islands that touch, overlap or leave 0..1. Absent without a known texture size. Exact to about one pixel, see `docs/uv.md` | blender |
+| `uv_island_min_width_pixels` | number | Smallest side of the axis-aligned bounding box of any island, in pixels at `texture_size_used`; absent without a known texture size | blender |
+| `lightmap_uv_overlapping_faces` | integer | Like `uv_overlapping_faces`, in the UV layer named by `--lightmap-layer` or `uv.lightmap.layer`; absent without that layer | blender |
+| `lightmap_uv_out_of_bounds_faces` | integer | Like `uv_out_of_bounds_faces`, in the lightmap UV layer | blender |
 | `uv_density_min`, `uv_density_max`, `uv_density_mean` | number | UV units per metre, square root of UV area over world area per face; the mean is weighted by world area | blender |
 | `texture_size_used` | number | Texture side in pixels behind the texel density; given by the caller or taken from the largest image of the used materials | blender |
 | `texel_density_min`, `texel_density_max`, `texel_density_mean` | number | Pixels per metre, the UV density times `texture_size_used`; absent when no texture size is known | blender |
@@ -91,6 +96,9 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `collision_max_distance` | number | Largest distance in metres from a sample point of the visual meshes to the collision surface; the samples are the vertices, edge midpoints and face centres | blender |
 | `sockets` | integer | Sockets of the asset: empties that match the socket pattern below the asset root | blender |
 | `socket_names` | list of strings | Names of the sockets, sorted | blender |
+| `silhouette_iou_<view>` | number | Intersection over union, 0..1, of the object's silhouette and the one in the reference image of the view (`front`, `back`, `left`, `right`, `top`), both fitted to the same bounding box | blender |
+| `silhouette_coverage_object_only_<view>`, `silhouette_coverage_reference_only_<view>` | number | Fraction of the union of both silhouettes that only the object, or only the reference image, covers | blender |
+| `silhouette_aspect_object_<view>`, `silhouette_aspect_reference_<view>` | number | Width over height of the bounding box of the object's silhouette, or of the reference silhouette | blender |
 
 The UV ids except `uv_layers` are absent when a measured mesh has no UV layer. The "Sources" column lists the
 tools that produce the id.

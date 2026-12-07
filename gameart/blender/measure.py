@@ -31,6 +31,7 @@ TRANSFORM_TOLERANCE = 1e-5  # Scale and rotation count as applied when they diff
 ZERO_AREA = 1e-10  # Faces with a smaller world area in square metres count as zero area.
 UV_ZERO_AREA = 1e-9  # Faces with a smaller UV area in square UV units count as zero area.
 UV_BOUNDS_TOLERANCE = 1e-6  # UV coordinates may exceed 0..1 by this much before they count as outside.
+UV_JOIN_TOLERANCE = 1e-5  # Two UV coordinates closer than this on both axes are the same point of an island.
 UV_RESOLUTION = 1024  # Edge length of the UV sample grid used for overlap and coverage.
 # The samples are not cell centres: a centre can lie exactly on a UV edge shared by two neighbouring faces
 # (an axis-aligned edge, a diagonal) and the pair would be counted as overlapping.
@@ -59,10 +60,19 @@ class _Part(NamedTuple):
     empty_material_slots: int
     uv_layers: int
     uv: _UvLayout | None
+    island_of_face: np.ndarray | None  # (F,) island of every face in the active UV layer
+    islands: int
+    lightmap_uv: _UvLayout | None  # layout of the UV layer named by lightmap_layer
 
 
 def measure_object(
-    obj, texture_size=None, *, uv_resolution=UV_RESOLUTION, uv_max_samples=UV_MAX_SAMPLES, exclude=frozenset()
+    obj,
+    texture_size=None,
+    *,
+    uv_resolution=UV_RESOLUTION,
+    uv_max_samples=UV_MAX_SAMPLES,
+    lightmap_layer=None,
+    exclude=frozenset(),
 ):
     """Return the measurements of an object and its child meshes as a dict of scalars and flat lists.
 
@@ -77,6 +87,9 @@ def measure_object(
 
     exclude: objects that are left out together with their children, such as parts that are not exported.
 
+    lightmap_layer: name of a second UV layer whose overlaps and out-of-bounds faces are measured as well. Its ids
+    are left out unless every measured mesh has a layer of that name.
+
     The UV ids are left out when one of the measured meshes has no UV layer.
     """
     left_out = {part for excluded in exclude for part in (excluded, *excluded.children_recursive)}
@@ -85,10 +98,9 @@ def measure_object(
     if not mesh_objects:
         raise ValueError(f"Object '{obj.name}' has no mesh geometry")
 
-    unit = bpy.context.scene.unit_settings
-    unit_scale = unit.scale_length if unit.system != "NONE" else 1.0
+    unit_scale = scene_unit_scale()
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    parts = [_measure_part(mesh_object, depsgraph, unit_scale) for mesh_object in mesh_objects]
+    parts = [_measure_part(mesh_object, depsgraph, unit_scale, lightmap_layer) for mesh_object in mesh_objects]
 
     counts = Counter()
     for part in parts:
@@ -143,6 +155,12 @@ def measure_object(
     return {key: _plain(value) for key, value in measurements.items()}
 
 
+def scene_unit_scale():
+    """Metres per Blender unit: the scene's unit scale, or 1 when the unit system is None."""
+    unit = bpy.context.scene.unit_settings
+    return unit.scale_length if unit.system != "NONE" else 1.0
+
+
 def _plain(value):
     """Convert numpy scalars to Python ones and round floats, so the value is JSON-ready."""
     if isinstance(value, np.generic):
@@ -164,11 +182,11 @@ def _transform(obj):
     )
 
 
-def _measure_part(obj, depsgraph, unit_scale):
+def _measure_part(obj, depsgraph, unit_scale, lightmap_layer):
     evaluated = obj.evaluated_get(depsgraph)
     mesh = evaluated.to_mesh()
     try:
-        return _measure_mesh(obj, mesh, unit_scale)
+        return _measure_mesh(obj, mesh, unit_scale, lightmap_layer)
     finally:
         evaluated.to_mesh_clear()
 
@@ -179,7 +197,7 @@ def _read(collection, attribute, dtype, width=1):
     return values.reshape(-1, width) if width > 1 else values
 
 
-def _measure_mesh(obj, mesh, unit_scale):
+def _measure_mesh(obj, mesh, unit_scale, lightmap_layer):
     if not mesh.vertices:
         raise ValueError(f"Mesh object '{obj.name}' has no vertices")
     mesh.calc_loop_triangles()
@@ -215,6 +233,9 @@ def _measure_mesh(obj, mesh, unit_scale):
     slots = obj.material_slots
     used_slots = np.unique(np.clip(_read(mesh.polygons, "material_index", np.int32), 0, max(len(slots) - 1, 0)))
     layer = mesh.uv_layers.active
+    lightmap = None if lightmap_layer is None else mesh.uv_layers.get(lightmap_layer)
+    uv = None if layer is None else _read(layer.uv, "vector", np.float32, 2).astype(np.float64)
+    island_of_face, islands = (None, 0) if uv is None else _island_labels(face_size, corner_vert, corner_edge, uv)
 
     counts = {
         "triangles": int((face_size - 2).sum()),
@@ -246,7 +267,13 @@ def _measure_mesh(obj, mesh, unit_scale):
         materials=[slots[index].material for index in used_slots] if len(slots) else [],
         empty_material_slots=sum(slot.material is None for slot in slots),
         uv_layers=len(mesh.uv_layers),
-        uv=None if layer is None else _uv_layout(layer, face_of_corner, triangle_corners, triangle_face, face_count),
+        uv=None if uv is None else _uv_layout(uv, face_of_corner, triangle_corners, triangle_face, face_count),
+        island_of_face=island_of_face,
+        islands=islands,
+        lightmap_uv=None if lightmap is None else _uv_layout(
+            _read(lightmap.uv, "vector", np.float32, 2).astype(np.float64),
+            face_of_corner, triangle_corners, triangle_face, face_count,
+        ),
     )
 
 
@@ -300,8 +327,7 @@ def _count_inconsistent_faces(face_size, corner_vert, corner_edge, edge_faces, f
     return inconsistent
 
 
-def _uv_layout(layer, face_of_corner, triangle_corners, triangle_face, face_count):
-    corners = _read(layer.uv, "vector", np.float32, 2).astype(np.float64)
+def _uv_layout(corners, face_of_corner, triangle_corners, triangle_face, face_count):
     triangles = corners[triangle_corners]
     face_area = np.bincount(triangle_face, _triangle_area(triangles), minlength=face_count)
     outside = ((corners < -UV_BOUNDS_TOLERANCE) | (corners > 1.0 + UV_BOUNDS_TOLERANCE)).any(axis=1)
@@ -314,6 +340,57 @@ def _uv_layout(layer, face_of_corner, triangle_corners, triangle_face, face_coun
     )
 
 
+def uv_island_labels(mesh, layer):
+    """Return (island of every face, number of islands) of a UV layer; see _island_labels."""
+    return _island_labels(
+        _read(mesh.polygons, "loop_total", np.int32),
+        _read(mesh.loops, "vertex_index", np.int32),
+        _read(mesh.loops, "edge_index", np.int32),
+        _read(layer.uv, "vector", np.float32, 2),
+    )
+
+
+def _island_labels(face_size, corner_vert, corner_edge, corners):
+    """Return (island of every face, number of islands) of a UV layout.
+
+    An island is a set of faces connected through edges along which both faces have the same UV coordinates at
+    both ends of the edge. Faces that only touch at a corner, or lie side by side without sharing coordinates,
+    belong to different islands. Edges with more than two faces connect the faces next to each other in the
+    order the mesh stores them.
+    """
+    face_count = len(face_size)
+    face_start = np.cumsum(face_size) - face_size
+    face_of_corner = np.repeat(np.arange(face_count), face_size)
+    following = np.arange(len(corner_vert)) + 1
+    following[face_start + face_size - 1] = face_start
+
+    # A corner runs along its edge from its own vertex to the vertex of the following corner.
+    by_edge = np.argsort(corner_edge, kind="stable")
+    first, second = by_edge[:-1], by_edge[1:]
+    shared = corner_edge[first] == corner_edge[second]
+    first, second = first[shared], second[shared]
+    same_direction = corner_vert[first] == corner_vert[second]
+    start_of_second = np.where(same_direction, second, following[second])  # corner that sits on the first's start
+    end_of_second = np.where(same_direction, following[second], second)
+    joined = (
+        (np.abs(corners[first] - corners[start_of_second]).max(axis=1) <= UV_JOIN_TOLERANCE)
+        & (np.abs(corners[following[first]] - corners[end_of_second]).max(axis=1) <= UV_JOIN_TOLERANCE)
+    )
+    face_a, face_b = face_of_corner[first[joined]], face_of_corner[second[joined]]
+
+    label = np.arange(face_count)
+    while True:  # every face takes the smallest label of its neighbours until nothing changes
+        smaller = label.copy()
+        np.minimum.at(smaller, face_a, label[face_b])
+        np.minimum.at(smaller, face_b, label[face_a])
+        smaller = smaller[smaller]  # also follow the label's own label, which shortens the chains
+        if (smaller == label).all():
+            break
+        label = smaller
+    _, island = np.unique(label, return_inverse=True)
+    return island, int(island.max()) + 1 if face_count else 0
+
+
 def _cross(a, b):
     return a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
 
@@ -324,12 +401,15 @@ def _triangle_area(triangles):
 
 def _measure_uv(parts, texture_size, materials, resolution, max_samples):
     face_offsets = np.cumsum([0] + [len(part.world_area) for part in parts])
-    triangles = np.concatenate([part.uv.triangles for part in parts])
-    triangle_face = np.concatenate([part.uv.triangle_face + offset for part, offset in zip(parts, face_offsets)])
+    triangles, triangle_face = _stack_triangles([part.uv for part in parts], face_offsets)
     uv_area = np.concatenate([part.uv.face_area for part in parts])
     world_area = np.concatenate([part.world_area for part in parts])
     coverage, overlapping_faces, resolution = _rasterise(
         triangles, triangle_face, len(uv_area), resolution, max_samples
+    )
+    island_offsets = np.cumsum([0] + [part.islands for part in parts])
+    triangle_island = np.concatenate(
+        [part.island_of_face[part.uv.triangle_face] + offset for part, offset in zip(parts, island_offsets)]
     )
 
     measurements = {
@@ -338,7 +418,22 @@ def _measure_uv(parts, texture_size, materials, resolution, max_samples):
         "uv_coverage": coverage,
         "uv_raster_resolution": resolution,
         "uv_zero_area_faces": sum(part.uv.zero_area_faces for part in parts),
+        "uv_islands": island_offsets[-1],
     }
+    if all(part.lightmap_uv is not None for part in parts):
+        lightmap_triangles, lightmap_face = _stack_triangles([part.lightmap_uv for part in parts], face_offsets)
+        measurements["lightmap_uv_overlapping_faces"] = _rasterise(
+            lightmap_triangles, lightmap_face, len(uv_area), resolution, max_samples
+        )[1]
+        measurements["lightmap_uv_out_of_bounds_faces"] = sum(part.lightmap_uv.out_of_bounds_faces for part in parts)
+    if texture_size is None:
+        texture_size = _largest_image_size(materials)
+    if texture_size is not None:
+        gap = _island_gap(triangles, triangle_island, texture_size, max_samples)
+        if gap is not None:
+            measurements["uv_island_min_gap_pixels"] = gap
+        measurements["uv_island_min_width_pixels"] = _island_min_width(triangles, triangle_island) * texture_size
+
     measurable = world_area >= ZERO_AREA
     if not measurable.any():
         return measurements
@@ -351,8 +446,6 @@ def _measure_uv(parts, texture_size, materials, resolution, max_samples):
         "mean": np.average(density, weights=weights),
     }
     measurements.update({f"uv_density_{name}": value for name, value in uv_density.items()})
-    if texture_size is None:
-        texture_size = _largest_image_size(materials)
     if texture_size is not None:
         measurements["texture_size_used"] = texture_size
         measurements.update({f"texel_density_{name}": value * texture_size for name, value in uv_density.items()})
@@ -388,11 +481,7 @@ def _rasterise(triangles, triangle_face, face_count, resolution, max_samples):
     box_area = (box[:, 0] * box[:, 1]).sum()
     if box_area * resolution**2 > max_samples:
         resolution = max(int(math.sqrt(max_samples / box_area)), 1)
-    lowest = np.full(resolution * resolution, np.iinfo(np.int32).max, np.int32)
-    highest = np.full(resolution * resolution, -1, np.int32)
-    for samples, hit in _sample_hits(triangles, resolution):
-        np.minimum.at(lowest, samples, triangle_face[hit])
-        np.maximum.at(highest, samples, triangle_face[hit])
+    lowest, highest = _extreme_ids(triangles, triangle_face, resolution)
     shared = lowest != highest  # more than one face; samples without a face have highest == -1
     shared &= highest >= 0
 
@@ -400,6 +489,110 @@ def _rasterise(triangles, triangle_face, face_count, resolution, max_samples):
     for samples, hit in _sample_hits(triangles, resolution):
         overlapping[triangle_face[hit][shared[samples]]] = True
     return float((highest >= 0).mean()), int(overlapping.sum()), resolution
+
+
+def _stack_triangles(layouts, face_offsets):
+    """Join the triangles of several meshes; the faces of the later meshes are numbered after the earlier ones."""
+    triangles = np.concatenate([layout.triangles for layout in layouts])
+    triangle_face = np.concatenate([layout.triangle_face + offset for layout, offset in zip(layouts, face_offsets)])
+    return triangles, triangle_face
+
+
+def _extreme_ids(triangles, triangle_id, resolution):
+    """Return the lowest and the highest id of the triangles over every sample of the grid.
+
+    Both are -1 (highest) and the largest int32 (lowest) for samples outside every triangle; a sample is shared
+    when the two differ.
+    """
+    lowest = np.full(resolution * resolution, np.iinfo(np.int32).max, np.int32)
+    highest = np.full(resolution * resolution, -1, np.int32)
+    for samples, hit in _sample_hits(triangles, resolution):
+        np.minimum.at(lowest, samples, triangle_id[hit])
+        np.maximum.at(highest, samples, triangle_id[hit])
+    return lowest, highest
+
+
+def _island_min_width(triangles, triangle_island):
+    """Return the smallest side, in UV units, of the axis-aligned bounding boxes of the islands."""
+    corners = triangles.reshape(-1, 2)
+    island = np.repeat(triangle_island, 3)
+    lowest = np.full((triangle_island.max() + 1, 2), np.inf)
+    highest = np.full_like(lowest, -np.inf)
+    np.minimum.at(lowest, island, corners)
+    np.maximum.at(highest, island, corners)
+    return (highest - lowest).min()
+
+
+def _island_gap(triangles, triangle_island, texture_size, max_samples):
+    """Return the smallest gap in pixels between two islands and between an island and the 0..1 border.
+
+    The islands are rasterised on a grid of one cell per texture pixel (coarser when the triangles would take more
+    than max_samples samples; the gap is then converted to pixels and only as exact as one cell). A cell belongs to
+    an island when its sample lies inside one of its triangles. The gap is the number of empty cells between the
+    closest cells of two islands, the exact Euclidean distance of the cell centres minus one, so islands whose
+    cells touch have gap 0; cells shared by two islands, which is an overlap, also give 0. An island has a gap to
+    the border when it reaches 0..1 or leaves it. The result is None without any island.
+
+    Rasterising makes the result as exact as about one pixel: an edge that cuts a cell only counts when the cell's
+    sample is inside. Only the boundary cells are compared, and island pairs are visited by the distance of their
+    bounding boxes, so the search stops as soon as no other pair can be closer.
+    """
+    wide = _triangle_area(triangles) >= UV_ZERO_AREA
+    triangles, triangle_island = triangles[wide], triangle_island[wide]
+    if not len(triangles):
+        return None
+    box = np.clip(triangles.max(axis=1), 0.0, 1.0) - np.clip(triangles.min(axis=1), 0.0, 1.0)
+    box_area = (box[:, 0] * box[:, 1]).sum()
+    resolution = int(round(texture_size))
+    if box_area * resolution**2 > max_samples:
+        resolution = max(int(math.sqrt(max_samples / box_area)), 1)
+    lowest, highest = _extreme_ids(triangles, triangle_island, resolution)
+    if ((lowest != highest) & (highest >= 0)).any():
+        return 0.0
+
+    grid = np.pad(highest.reshape(resolution, resolution), 1, constant_values=-1)
+    centre = grid[1:-1, 1:-1]
+    interior = (
+        (grid[:-2, 1:-1] == centre) & (grid[2:, 1:-1] == centre) & (grid[1:-1, :-2] == centre)
+        & (grid[1:-1, 2:] == centre)
+    )
+    rows, columns = np.nonzero((centre >= 0) & ~interior)
+    if not len(rows):
+        return None
+    order = np.argsort(centre[rows, columns], kind="stable")
+    rows, columns = rows[order], columns[order]
+    _, starts = np.unique(centre[rows, columns], return_index=True)
+    islands = np.split(np.stack([rows, columns], axis=1), starts[1:])
+    low = np.array([points.min(axis=0) for points in islands])
+    high = np.array([points.max(axis=0) for points in islands])
+
+    # Distance of the cell centres; the border counts as a row of cells outside the grid.
+    nearest = min(rows.min(), columns.min(), resolution - 1 - rows.max(), resolution - 1 - columns.max()) + 1.0
+    for index, points in enumerate(islands):
+        if nearest <= 1.0:
+            break
+        later = np.arange(index + 1, len(islands))
+        apart = np.maximum(np.maximum(low[later] - high[index], low[index] - high[later]), 0)
+        lower_bound = np.hypot(apart[:, 0], apart[:, 1])
+        for other in np.argsort(lower_bound):
+            if lower_bound[other] >= nearest:
+                break
+            nearest = min(nearest, _closest_distance(points, islands[later[other]], nearest))
+    return float((nearest - 1.0) * texture_size / resolution)
+
+
+def _closest_distance(points, others, limit):
+    """Distance of the closest pair of cells of two cell lists; only pairs closer than limit can be found."""
+    points = points[((points >= others.min(axis=0) - limit) & (points <= others.max(axis=0) + limit)).all(axis=1)]
+    if not len(points):
+        return limit
+    others = others[((others >= points.min(axis=0) - limit) & (others <= points.max(axis=0) + limit)).all(axis=1)]
+    closest = limit**2
+    step = max(RASTER_CHUNK // max(len(others), 1), 1)
+    for start in range(0, len(points), step):
+        offset = points[start:start + step, None, :] - others[None, :, :]
+        closest = min(closest, (offset**2).sum(axis=2).min(initial=closest))
+    return math.sqrt(closest)
 
 
 def _sample_hits(triangles, resolution):
@@ -441,15 +634,23 @@ def add_command(commands):
     cli.add_object_arguments(parser)
     cli.add_profile_arguments(parser)
     parser.add_argument("--texture-size", type=float, help="Texture side in pixels for the texel density")
+    parser.add_argument(
+        "--lightmap-layer", help="UV layer measured as lightmap UV; default: uv.lightmap.layer of the profile settings"
+    )
     parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
+
+
+def _settings_layer(settings):
+    return settings.get("uv", {}).get("lightmap", {}).get("layer")
 
 
 def _run_command(args):
     profile = profiles.load_profile(args.profile) if args.profile else None
     documents = []
     for obj in cli.select_objects(args):
-        measurements = measure_object(obj, args.texture_size)
+        lightmap_layer = args.lightmap_layer or _settings_layer(cli.load_settings(args, obj.name))
+        measurements = measure_object(obj, args.texture_size, lightmap_layer=lightmap_layer)
         if profile is None:
             documents.append({"asset": obj.name, "source": cli.SOURCE, "measurements": measurements})
         else:
