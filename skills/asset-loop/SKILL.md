@@ -1,6 +1,6 @@
 ---
 name: asset-loop
-description: Runs a 3D game asset through the whole loop of this toolkit, from a Blender model to a checked prefab in Unity with pictures for sign-off. Use when asked to build, finish, fix or re-export a game asset end to end, or to find out at which step an asset breaks.
+description: Runs a 3D game asset through the whole loop of this toolkit, from a Blender model to a checked file for the engine, in Unity to a checked prefab, with pictures for sign-off. Use when asked to build, finish, fix or re-export a game asset end to end, or to find out at which step an asset breaks.
 ---
 
 # Asset loop
@@ -42,12 +42,15 @@ and the settings key).
 6. **Export and verify**: `export --object NAME --profile P --output-dir OUT`. It re-reads the file and compares
    it with the source; exit code 1 means the file is not what Blender measured.
 7. **Check the file**: `python -m gameart gltf-measure --file OUT/NAME.glb --validator <gltf_validator> --profile P`.
-8. **Unity**: `unity command art import --source <abs path>/NAME.glb --destination Assets/.../NAME.glb --prefab Assets/.../NAME.prefab`
+8. **Engine**: with Unity, use the `art` commands as described here. With another engine the loop ends with the
+   file that step 6 verified and the glTF report of step 7; importing and looking at it in the engine is up to a
+   person, see `docs/engines.md` (there is no adapter for Godot or Unreal, and their example profiles were not
+   tested inside the engine). Unity: `unity command art import --source <abs path>/NAME.glb --destination Assets/.../NAME.glb --prefab Assets/.../NAME.prefab`
    plus the options the asset needs (`--lod-screen-heights`, `--collision-objects`, `--collider`, `--target-size`,
    `--static`), then `unity command art measure --asset <prefab> --output m.json` and
    `python -m gameart evaluate --measurements m.json --profile P`. Check `unity command console status` for
    errors (`import-3d-asset` and `validate-asset` skills).
-9. **Pictures for sign-off**: `unity command art review --asset <prefab> --output-dir DIR`, then
+9. **Pictures for sign-off**: with Unity, `unity command art review --asset <prefab> --output-dir DIR`, then
    `python -m gameart review-sheet --title NAME --output review.html --group "Blender=..." --group "Unity=..." --report <report.json>`.
    Look at the pictures yourself first. The final judgement of how the asset looks belongs to a person.
 
@@ -62,7 +65,7 @@ and the settings key).
 ## Rules
 
 - A report with `not_measured` rules is not a pass for those rules: each source measures different things, so
-  judge an asset by the Blender, the glTF and the Unity report together.
+  judge an asset by the Blender, the glTF and, with Unity, the Unity report together.
 - When a step fails, fix the cause in the earliest step that produced it and run the later steps again. Do not
   patch the exported file or the Unity prefab by hand.
 - A different class name can be passed with `--class` when one asset needs other rules than its name pattern
