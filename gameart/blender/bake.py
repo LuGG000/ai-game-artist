@@ -637,7 +637,8 @@ def _plan(args):
     return plan
 
 
-def _options(args, settings, target, sources):
+def resolve_options(args, settings, target, sources):
+    """The Options of one bake from the argument namespace of the bake command and the resolved settings."""
     maps = list(dict.fromkeys(_text_list(_required(args, settings, "maps"))))
     fill = _json_object(_optional(args, settings, "fill"), "fill")
     options = Options(
@@ -737,7 +738,9 @@ def _run_command(args):
     plan = _plan(args)
     if args.material_name and len(plan) != 1:
         raise ValueError("--material-name needs exactly one object to bake")
-    resolved = [(target, sources, _options(args, settings, target, sources)) for target, sources, settings in plan]
+    resolved = [
+        (target, sources, resolve_options(args, settings, target, sources)) for target, sources, settings in plan
+    ]
     progress = _Progress(sum(len(options.maps) for _, _, options in resolved), len(resolved) > 1)
     results = [
         bake_target(target, sources, options, lambda map_id, name=target.name: progress.step(name, map_id))

@@ -121,6 +121,22 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `silhouette_iou_<view>` | number | Intersection over union, 0..1, of the object's silhouette and the one in the reference image of the view (`front`, `back`, `left`, `right`, `top`), both fitted to the same bounding box | blender |
 | `silhouette_coverage_object_only_<view>`, `silhouette_coverage_reference_only_<view>` | number | Fraction of the union of both silhouettes that only the object, or only the reference image, covers | blender |
 | `silhouette_aspect_object_<view>`, `silhouette_aspect_reference_<view>` | number | Width over height of the bounding box of the object's silhouette, or of the reference silhouette | blender |
+| `kit_size_cells_x`, `kit_size_cells_y`, `kit_size_cells_z` | number | Size of the bounding box on one axis divided by the kit grid | blender |
+| `kit_size_off_grid_max` | number | Largest distance in metres of a bounding box size from a whole number of grid cells | blender |
+| `kit_pivot_offset` | number | Distance in metres of the origin from where `kit.pivot` says it must sit | blender |
+| `kit_border_vertices_off_grid` | integer | Vertices on a bounding plane with an in-plane coordinate further than `kit.tolerance` from a grid line; the grid starts at the minimum corner of the bounds | blender |
+| `kit_border_vertices_off_plane` | integer | Vertices not on a bounding plane but nearer than `kit.border_band` to the nearest one: lips | blender |
+| `kit_open_borders` | integer | Bounding planes across which the surface is open (a boundary edge lies on the plane and its face leaves it) | blender |
+| `kit_open_border_sides` | list of strings | Those planes as `-x`, `+x`, `-y`, `+y`, `-z`, `+z` | blender |
+| `kit_seam_unmatched_vertices` | integer | Border vertices of two neighbouring pieces without a border vertex of the other piece within `kit.tolerance`, both sides summed. Reports of seams are named `A\|SIDE\|B` | blender |
+| `kit_seam_gap_max` | number | Largest distance in metres between the border profiles of two neighbouring pieces, see `modular-kits.md` | blender |
+| `kit_seam_normal_angle_max_degrees` | number | Largest angle between the shading normals of matched border vertices of two neighbours | blender |
+| `kit_seam_texel_density_ratio` | number | Texel density of the faces along the border, first piece over second; absent without UVs or a texture size | blender |
+| `tile_seam_error_x`, `tile_seam_error_y` | number | Mean absolute difference between the first and the last pixel column (row) over the mean absolute difference of neighbouring columns (rows) of an image: about 1 when the wrap-around step looks like any other, several times 1 for a seam; 1 for an image that does not vary along the axis. Hard-edged textures read high even when they tile, see `tiling-materials.md` | blender |
+| `tile_seam_max_step_x`, `tile_seam_max_step_y` | number | Largest absolute difference between a pixel of the first and the opposite pixel of the last column (row), values 0..1 | blender |
+| `tile_low_frequency_ratio` | number | Share of the variance of the grey image at up to 2 cycles per tile; 0 for a flat image | blender |
+| `tile_mean`, `tile_contrast` | number | Mean and standard deviation of the grey image, values 0..1 | blender |
+| `tile_flat` | boolean | The grey image varies by less than 1e-6 | blender |
 | `retopo_max_distance` | number | Largest distance in metres between a retopology result and its source: vertices and face centres of the result against the source surface, vertices of the source against the result surface. `docs/retopo.md` | blender |
 | `retopo_mean_distance` | number | Mean of the mean distances of those two sample sets, in metres | blender |
 | `retopo_volume_ratio` | number | Volume of the retopology result over the volume of its source; absent unless both are closed | blender |

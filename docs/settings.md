@@ -75,6 +75,10 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `collision.max_triangles` | integer | Triangle limit of a `decimated_hull`, at least 4; needed for that kind only | collision |
 | `pivot.origin` | `base_center`, `center`, `bounds_min` or `[x, y, z]` | Where the origin goes; `[x, y, z]` is a world position | pivot |
 | `sockets.pattern` | string | Glob on the names of the empties that count as sockets, e.g. `SOCKET_*` | sockets |
+| `kit.grid` | number or `[x, y, z]` | Cell size of the modular kit in metres | `kit-check`, `kit-snap` (`--grid`) |
+| `kit.pivot` | `base_center`, `bounds_min`, `center` | Where the origin of a kit piece must sit relative to its bounds | `kit-check` (`--pivot`) |
+| `kit.tolerance` | number, metres | How far a coordinate may be off a grid line and still count as on it; how far two border vertices may be apart and still meet | `kit-check`, `kit-snap` with `--vertices` (`--tolerance`) |
+| `kit.border_band` | number, metres | A vertex nearer than this to a bounding plane but not on it is a lip | `kit-check` (`--border-band`) |
 | `rig.bones` | list of objects | The bones of `rig-build` in the object space of the mesh: `{"name", "head": [x, y, z], "tail": [x, y, z], "parent": name or null, "connected": bool, "deform": bool}`, all keys required | `rig-build` (`--bones`, a JSON file) |
 | `rig.roll` | `none` or a Calculate Roll type | Bones list only: `none` keeps every roll at 0; a type (`GLOBAL_POS_Z`, `POS_X`, ...) recalculates the roll of all bones. The types that need a viewport, the active bone or the cursor are refused | `rig-build` (`--roll`) |
 | `rig.armature_name` | string | Name pattern of the armature, `{name}` is the mesh, e.g. `{name}_Armature`; `rig-bind` finds the armature by it | `rig-build`, `rig-bind` (`--armature-name`, `--armature`) |
@@ -116,6 +120,7 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `bake.packing` | object | Channel-packed images: name to three or four entries, each a map id (`ao`, `metallic.r`) or a number | `bake`, optional |
 | `bake.fill` | object | Map id to the value (number, or 3 or 4 numbers) of texels no island covers | `bake`, optional |
 | `bake.uv_layer` | string | UV layer to bake onto; default the active one | `bake`, optional |
+| `tile.size_metres` | number, metres | World size one repeat of a tiling texture covers; the tile plane of `tile-bake` is this big. `tile-bake` also reads `bake.size`, `bake.samples`, `bake.maps`, `bake.image_format`, `bake.device`, `bake.packing`, `bake.fill` | `tile-bake` (`--tile-size-metres`) |
 | `retopo.recipe` | `quadriflow`, `voxel`, `decimate` | Recipe that turns the source into a low-poly | retopo (`--recipe`) |
 | `retopo.name` | string | Name pattern of the result object; `{name}` is the source's name, e.g. `{name}_low` | retopo (`--name`) |
 | `retopo.target_faces` | integer | `quadriflow`: face count the remesh aims at | retopo (`--target-faces`) |

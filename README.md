@@ -103,6 +103,12 @@ detached jobs with progress and cancel instead of through the Blender MCP socket
 id) from an object's own materials or from high-poly objects onto a low-poly object, with channel packing and an
 optional glTF-ready material. Every value comes from the art profile or an argument. See `docs/bake.md`.
 
+## Modular kits and tiling materials
+
+`run.py -- kit-check` and `kit-snap` measure and fix kit pieces and the seams between neighbours against a grid
+(`docs/modular-kits.md`); `tile-bake` bakes a material to a seamless texture set and `tile-check` measures whether a
+texture tiles and writes a 3 x 3 preview (`docs/tiling-materials.md`).
+
 ## Rigging
 
 `run.py -- rig-build`, `rig-bind`, `rig-check` and `rig-pose-test` build an armature from a bones list or a Rigify

@@ -10,6 +10,8 @@ Each command lives in the module that implements it; `run.py -- <command> --help
     diagnose           Render diagnostic pictures that show modelling defects (diagnostics.py)
     edge-flow          Measure the edge flow of meshes: poles, loops, quad quality (retopo.py)
     export             Export assets to glTF or FBX and check the files against the source (export.py)
+    kit-check          Measure modular kit pieces and the seams between neighbours (kit.py)
+    kit-snap           Snap kit pieces and their border vertices to the grid (kit.py)
     lod                Build LOD levels below the asset root and measure them (lod.py)
     measure            Measure objects and optionally judge them against an art profile (measure.py)
     pivot              Move the origin of an object without moving its geometry (pivot.py)
@@ -21,6 +23,8 @@ Each command lives in the module that implements it; `run.py -- <command> --help
     rig-check          Measure the bones and the weights of a rig (rig.py)
     rig-pose-test      Deform a mesh in test poses and measure the result (rig.py)
     sockets            List the sockets of an asset (sockets.py)
+    tile-bake          Bake a material to a tileable texture set on a plane (tiling.py)
+    tile-check         Measure whether textures tile and write a 3 x 3 preview (tiling.py)
     uv                 Mark seams, unwrap, set the texel density, pack and fit UV islands (uv.py)
 
 A result goes to --output. Without it, it is printed to stdout as a single line that starts with "gameart " and
@@ -41,6 +45,7 @@ from gameart.blender import cli  # noqa: E402
 from gameart.blender import collision  # noqa: E402
 from gameart.blender import diagnostics  # noqa: E402
 from gameart.blender import export  # noqa: E402
+from gameart.blender import kit  # noqa: E402
 from gameart.blender import lod  # noqa: E402
 from gameart.blender import measure  # noqa: E402
 from gameart.blender import pivot  # noqa: E402
@@ -48,6 +53,7 @@ from gameart.blender import reference  # noqa: E402
 from gameart.blender import retopo  # noqa: E402
 from gameart.blender import rig  # noqa: E402
 from gameart.blender import sockets  # noqa: E402
+from gameart.blender import tiling  # noqa: E402
 from gameart.blender import uv  # noqa: E402
 
 COMMAND_MODULES = (
@@ -55,6 +61,7 @@ COMMAND_MODULES = (
     collision,
     diagnostics,
     export,
+    kit,
     lod,
     measure,
     pivot,
@@ -62,6 +69,7 @@ COMMAND_MODULES = (
     retopo,
     rig,
     sockets,
+    tiling,
     uv,
 )
 
