@@ -20,6 +20,28 @@ profile; without a profile the validators only measure.
 | `examples/crate/` | End-to-end test asset: model, bake, export, reference render, Unity import |
 | `tests/` | pytest tests |
 
+## Skills
+
+The skills in `skills/` tell an agent how to use the toolkit. Start with `asset-loop`.
+
+| Skill | Use |
+|---|---|
+| `asset-loop` | The whole loop from a Blender model to a checked prefab in Unity with pictures for sign-off |
+| `studio-rules` | Load a game's profile and the documents it names before working on its assets |
+| `create-art-profile` | Create or change a game's art profile |
+| `validate-asset` | Measure an asset and judge it against the profile |
+| `diagnose-asset-pictures` | Pictures that show flipped faces, UV stretch, texel density, seams; reference comparison |
+| `retopology` | Low-poly from a dense mesh; edge-flow numbers |
+| `uv-pipeline` | Seams, unwrap, texel density, packing, lightmap UVs, trim sheets |
+| `bake-textures`, `long-jobs` | Bake maps; run long work as detached jobs |
+| `check-textures` | Measure texture images for PBR value ranges |
+| `tiling-material` | Bake and check textures that repeat without seams |
+| `modular-kit` | Check kit pieces and their seams against a grid |
+| `rig-and-skin` | Build an armature, bind, check weights, test deformation in poses |
+| `lod-and-collision` | LOD levels, collision meshes, pivot, sockets |
+| `export-asset` | Export with a check of the exported file against the source |
+| `import-3d-asset`, `review-rig` | Import into Unity; render the asset isolated for review |
+
 ## Profiles
 
 Tools write measurement documents; `python -m gameart evaluate` judges one against a game's profile.
