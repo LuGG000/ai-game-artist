@@ -1,0 +1,32 @@
+{
+  "$schema": "../../schema/art-profile.schema.json",
+  "name": "godot-export",
+  "description": "Example only, NOT tested inside Godot: export settings for Godot 4 taken from its documentation. GLB (glTF is the format Godot recommends), Y up, modifiers applied, triangulated. Godot's importer reads suffix hints on node names and turns a node named like '<name>-convcolonly' into a convex collision shape without a visible mesh; collision.name follows that. Godot generates mesh LODs on import and does not read lod.name; it is only here so that the lod command has a pattern when manual levels are wanted. No game inherits from this file; copy what fits into the game's own profile.",
+  "classes": {
+    "prop": {
+      "match": "SM_*",
+      "settings": {
+        "export": {
+          "format": "GLB",
+          "apply_modifiers": true,
+          "tangents": true,
+          "y_up": true,
+          "triangulate": true,
+          "vertex_colors": false,
+          "image_format": "AUTO",
+          "file_name": "{name}.glb",
+          "directory": ".",
+          "exclude_collections": ["Reference"],
+          "selection": "object_and_children"
+        },
+        "collision": { "kind": "convex_hull", "name": "{name}-convcolonly" },
+        "lod": { "name": "{name}_LOD{index}" }
+      },
+      "rules": {
+        "export_triangles_delta": { "equals": 0, "note": "The file holds the triangles that Blender measures." },
+        "export_materials_delta": { "equals": 0 },
+        "export_bounds_max_delta": { "max": 0.0001, "note": "Float32 storage in the file." }
+      }
+    }
+  }
+}

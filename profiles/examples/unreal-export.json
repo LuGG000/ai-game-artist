@@ -1,0 +1,36 @@
+{
+  "$schema": "../../schema/art-profile.schema.json",
+  "name": "unreal-export",
+  "description": "Example only, NOT tested inside Unreal Engine: export settings for Unreal Engine 5 taken from common documentation and community practice. FBX, Blender's default FBX axes, scale 1 with the unit scale applied (Blender metres become Unreal centimetres), smoothing written per face, no tangents (Unreal computes them). Unreal turns a mesh named 'UCX_<mesh>_<nn>' into a convex collision shape and groups meshes named '<mesh>_LOD<n>' into LODs; collision.name and lod.name follow that. Unreal wants the collision name to carry the name of its mesh; check how the importer treats it when the mesh has LOD levels. No game inherits from this file; copy what fits into the game's own profile.",
+  "classes": {
+    "prop": {
+      "match": "SM_*",
+      "settings": {
+        "export": {
+          "format": "FBX",
+          "apply_modifiers": true,
+          "tangents": false,
+          "triangulate": true,
+          "vertex_colors": false,
+          "file_name": "{name}.fbx",
+          "directory": ".",
+          "exclude_collections": ["Reference"],
+          "selection": "object_and_children",
+          "fbx": {
+            "axis_forward": "-Z",
+            "axis_up": "Y",
+            "global_scale": 1,
+            "apply_unit_scale": true,
+            "mesh_smooth_type": "FACE"
+          }
+        },
+        "collision": { "kind": "convex_hull", "name": "UCX_{name}_00" },
+        "lod": { "name": "{name}_LOD{index}" }
+      },
+      "rules": {
+        "export_triangles_delta": { "equals": 0, "note": "Checked by importing the FBX into Blender again, not by Unreal." },
+        "export_materials_delta": { "equals": 0 }
+      }
+    }
+  }
+}
