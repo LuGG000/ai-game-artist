@@ -121,6 +121,9 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `bake.fill` | object | Map id to the value (number, or 3 or 4 numbers) of texels no island covers | `bake`, optional |
 | `bake.uv_layer` | string | UV layer to bake onto; default the active one | `bake`, optional |
 | `tile.size_metres` | number, metres | World size one repeat of a tiling texture covers; the tile plane of `tile-bake` is this big. `tile-bake` also reads `bake.size`, `bake.samples`, `bake.maps`, `bake.image_format`, `bake.device`, `bake.packing`, `bake.fill` | `tile-bake` (`--tile-size-metres`) |
+| `textures.metallic.mid_low`, `textures.metallic.mid_high` | number, 0 to 1 | Metallic values strictly between them are mid values; both are needed for `mid_fraction` and `binary_fraction` | texture-check (`--metallic-mid-low`, `--metallic-mid-high`) |
+| `textures.ao.dark_below` | number, 0 to 1 | Occlusion below this is dark; needed for `dark_fraction` | texture-check (`--ao-dark-below`) |
+| `textures.emission.lit_above` | number, 0 to 1 | Emission above this is lit; needed for `lit_fraction` | texture-check (`--emission-lit-above`) |
 | `retopo.recipe` | `quadriflow`, `voxel`, `decimate` | Recipe that turns the source into a low-poly | retopo (`--recipe`) |
 | `retopo.name` | string | Name pattern of the result object; `{name}` is the source's name, e.g. `{name}_low` | retopo (`--name`) |
 | `retopo.target_faces` | integer | `quadriflow`: face count the remesh aims at | retopo (`--target-faces`) |

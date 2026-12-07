@@ -36,6 +36,7 @@ and the settings key).
 4. **Bake** as a job, never through the MCP socket:
    `python -m gameart job start --jobs-dir JOBS -- "$BLENDER" --background --factory-startup uv.blend --python-exit-code 1 --python "$RUN" -- bake --object NAME --profile P --textures-dir TEX --material-name M_NAME --save baked.blend`,
    then `python -m gameart job wait --jobs-dir JOBS ID` (see the `long-jobs` and `bake-textures` skills).
+   Check the baked images with `texture-check` (`check-textures` skill) when the profile has rules on them.
 5. **LOD levels, collision, sockets** when the profile has settings for them: `lod`, then `collision`, then
    sockets (`lod-and-collision` skill). Build LOD levels first.
 6. **Export and verify**: `export --object NAME --profile P --output-dir OUT`. It re-reads the file and compares
@@ -49,6 +50,14 @@ and the settings key).
 9. **Pictures for sign-off**: `unity command art review --asset <prefab> --output-dir DIR`, then
    `python -m gameart review-sheet --title NAME --output review.html --group "Blender=..." --group "Unity=..." --report <report.json>`.
    Look at the pictures yourself first. The final judgement of how the asset looks belongs to a person.
+
+## Other kinds of assets
+
+- A dense or generated mesh first goes through `retopo` and `edge-flow` (`retopology` skill).
+- A character or anything that deforms: `rig-build`, `rig-bind`, `rig-check`, `rig-pose-test` before the export
+  (`rig-and-skin` skill).
+- A piece of a modular kit: `kit-check` for the piece and its seams (`modular-kit` skill).
+- A tiling texture: `tile-bake` and `tile-check` (`tiling-material` skill).
 
 ## Rules
 
