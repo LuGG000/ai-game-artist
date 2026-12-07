@@ -27,7 +27,8 @@ uv run --project "<toolkit>" python -m gameart tools
 
 It prints JSON:
 
-- `invoke`: the command line prefix that runs `python -m gameart` from any folder on this machine.- `programs` and `directories`: path, whether it exists, version (Blender, glTF-Validator, gltfpack, Unity CLI,
+- `invoke`: the command line prefix that runs `python -m gameart` from any folder on this machine.
+- `programs` and `directories`: path, whether it exists, version (Blender, glTF-Validator, gltfpack, Unity CLI,
   glTF-Transform, the Unity project, the jobs directory).
 - `running`: whether the Blender MCP port answers and which Unity Editors are open.
 - `start`: the exact commands that start Blender headless, Blender with its MCP server, and the Unity Editor.
