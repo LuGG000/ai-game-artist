@@ -35,12 +35,25 @@ class ReviewError(ValueError):
     """An image or report for the review sheet cannot be used."""
 
 
-def build_review_sheet(title, groups, output, report=None):
-    """Write the sheet. groups maps a label to image paths; report is a report from gameart.profile."""
+def load_reports(paths):
+    """The reports of JSON files; a file holds one report or a list of them, as the run.py commands write them."""
+    reports = []
+    for path in paths:
+        try:
+            document = json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise ReviewError(f"Cannot read report '{path}': {error}") from error
+        for report in document if isinstance(document, list) else [document]:
+            if not isinstance(report, dict) or "rules" not in report:
+                raise ReviewError(f"'{path}' is not a report: it has no 'rules'; judge the measurements with a profile")
+            reports.append(report)
+    return reports
+
+
+def build_review_sheet(title, groups, output, reports=()):
+    """Write the sheet. groups maps a label to image paths; reports are reports from gameart.profile."""
     columns = "".join(_group(label, images) for label, images in groups.items())
-    sections = [f'<div class="groups">{columns}</div>']
-    if report is not None:
-        sections.append(_report(report))
+    sections = [f'<div class="groups">{columns}</div>', *(_report(report) for report in reports)]
     page = (
         '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
@@ -72,6 +85,7 @@ def _figure(image):
 def _report(report):
     summary = [
         ("Asset", report["asset"]),
+        ("Source", report["source"] or "none"),
         ("Profile", report["profile"] or "none"),
         ("Class", report["class"] or "none"),
         ("Target", report["target"] or "none"),
@@ -81,10 +95,11 @@ def _report(report):
     ]
     items = "".join(f"<dt>{escape(name)}</dt><dd>{escape(str(value))}</dd>" for name, value in summary)
     rows = "".join(_rule_row(rule) for rule in report["rules"])
+    heading = f'{report["asset"]} | {report["source"] or "no source"} | {report["class"] or "no class"}'
     return (
-        f"<h2>Summary</h2>\n<dl>{items}</dl>\n<h2>Rules</h2>\n"
+        f"<section>\n<h2>{escape(heading)}</h2>\n<dl>{items}</dl>\n"
         '<div class="table-wrap"><table>\n<thead><tr><th>Id</th><th>Value</th><th>Constraint</th>'
-        f"<th>Severity</th><th>Status</th></tr></thead>\n<tbody>\n{rows}</tbody>\n</table></div>\n"
+        f"<th>Severity</th><th>Status</th></tr></thead>\n<tbody>\n{rows}</tbody>\n</table></div>\n</section>\n"
     )
 
 

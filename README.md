@@ -84,11 +84,13 @@ it the full report. Exit codes are those of `evaluate`. The ids are listed in `d
 ## Review sheet
 
 ```
-python -m gameart review-sheet --title SM_Crate_01 --output review.html --group "Blender=blender_front.png,blender_side.png" --group "Unity=unity_front.png" [--report report.json]
+python -m gameart review-sheet --title SM_Crate_01 --output review.html --group "Blender=blender_front.png,blender_side.png" --group "Unity=unity_front.png" [--report report.json ...]
 ```
 
 Writes one self-contained HTML file (images embedded, no scripts, no external requests) with the groups side by
-side, and with `--report` the summary and the rule table, failed rules marked. It is the page for the human
+side, and with `--report` the summary and the rule table of each report, failed rules marked. `--report` may be given
+several times, and a file may hold a list of reports (as `kit-check`, `rig-pose-test` and runs on several objects
+write them); each report is labelled with its asset, source and class. It is the page for the human
 sign-off of how the asset looks.
 
 ## Measuring in Blender

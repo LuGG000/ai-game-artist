@@ -82,10 +82,7 @@ def review_sheet(args):
         if not separator or not label or not images:
             raise review.ReviewError(f"Group '{group}' must look like \"<label>=<image1>,<image2>\"")
         groups[label] = images.split(",")
-    report = None
-    if args.report:
-        report = json.loads(Path(args.report).read_text(encoding="utf-8"))
-    review.build_review_sheet(args.title, groups, args.output, report)
+    review.build_review_sheet(args.title, groups, args.output, review.load_reports(args.report))
     return 0
 
 
@@ -128,7 +125,10 @@ def main(argv=None):
         "--group", action="append", required=True, metavar="LABEL=IMAGE[,IMAGE...]",
         help="A column of images, e.g. \"Blender=front.png,side.png\"; repeat for more columns",
     )
-    sheet_parser.add_argument("--report", help="Report JSON from evaluate or gltf-measure --profile")
+    sheet_parser.add_argument(
+        "--report", action="append", default=[], metavar="REPORT",
+        help="Report JSON (one report or a list) from evaluate, gltf-measure --profile or run.py; repeat for more",
+    )
     sheet_parser.set_defaults(run=review_sheet)
 
     jobs.add_command(commands)
