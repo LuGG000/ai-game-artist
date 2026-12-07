@@ -2,28 +2,76 @@
 import argparse
 import json
 import sys
+from pathlib import Path
 
+from gameart import gltf
 from gameart import profile as profiles
+from gameart import review
 
 EXIT_FAILED = 1
 EXIT_USAGE = 2
 
 
-def evaluate(args):
-    with open(args.measurements, encoding="utf-8") as file:
-        document = json.load(file)
+def add_profile_arguments(parser):
+    parser.add_argument("--profile", help="Art profile of the game; without it nothing is judged")
+    parser.add_argument("--class", dest="asset_class", help="Asset class; default: the class whose match fits")
+    parser.add_argument("--target", help="Target defined in the profile, e.g. a platform")
+
+
+def judge(args, document, asset=None):
     profile = profiles.load_profile(args.profile) if args.profile else None
-    report = profiles.build_report(
-        asset=args.asset or document["asset"],
+    return profiles.build_report(
+        asset=asset or document["asset"],
         source=document.get("source"),
         measurements=document["measurements"],
         profile=profile,
         class_name=args.asset_class,
         target=args.target,
     )
-    json.dump(report, sys.stdout, indent=2)
-    sys.stdout.write("\n")
+
+
+def write_json(document, output=None):
+    text = json.dumps(document, indent=2) + "\n"
+    if output:
+        Path(output).write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+
+
+def exit_code(report):
     return EXIT_FAILED if report["passed"] is False else 0
+
+
+def evaluate(args):
+    with open(args.measurements, encoding="utf-8") as file:
+        document = json.load(file)
+    report = judge(args, document, args.asset)
+    write_json(report)
+    return exit_code(report)
+
+
+def gltf_measure(args):
+    document = gltf.measure(args.file, args.validator)
+    if not args.profile:
+        write_json(document, args.output)
+        return 0
+    report = judge(args, document)
+    write_json(report, args.output)
+    return exit_code(report)
+
+
+def review_sheet(args):
+    groups = {}
+    for group in args.group:
+        label, separator, images = group.partition("=")
+        if not separator or not label or not images:
+            raise review.ReviewError(f"Group '{group}' must look like \"<label>=<image1>,<image2>\"")
+        groups[label] = images.split(",")
+    report = None
+    if args.report:
+        report = json.loads(Path(args.report).read_text(encoding="utf-8"))
+    review.build_review_sheet(args.title, groups, args.output, report)
+    return 0
 
 
 def main(argv=None):
@@ -34,16 +82,35 @@ def main(argv=None):
         "evaluate", help="Judge a measurement document against a game's art profile"
     )
     evaluate_parser.add_argument("--measurements", required=True, help="JSON file with asset, source, measurements")
-    evaluate_parser.add_argument("--profile", help="Art profile of the game; without it nothing is judged")
-    evaluate_parser.add_argument("--class", dest="asset_class", help="Asset class; default: the class whose match fits")
-    evaluate_parser.add_argument("--target", help="Target defined in the profile, e.g. a platform")
+    add_profile_arguments(evaluate_parser)
     evaluate_parser.add_argument("--asset", help="Asset name; default: the name in the measurement document")
     evaluate_parser.set_defaults(run=evaluate)
+
+    measure_parser = commands.add_parser(
+        "gltf-measure", help="Measure a .glb or .gltf file; with a profile also judge it"
+    )
+    measure_parser.add_argument("--file", required=True, help="The .glb or .gltf file")
+    measure_parser.add_argument("--validator", help="gltf_validator executable; adds the validator_* measurements")
+    add_profile_arguments(measure_parser)
+    measure_parser.add_argument("--output", help="Write the JSON here instead of to stdout")
+    measure_parser.set_defaults(run=gltf_measure)
+
+    sheet_parser = commands.add_parser(
+        "review-sheet", help="Write one HTML page with images side by side and, optionally, a rule report"
+    )
+    sheet_parser.add_argument("--title", required=True, help="Page title, e.g. the asset name")
+    sheet_parser.add_argument("--output", required=True, help="HTML file to write")
+    sheet_parser.add_argument(
+        "--group", action="append", required=True, metavar="LABEL=IMAGE[,IMAGE...]",
+        help="A column of images, e.g. \"Blender=front.png,side.png\"; repeat for more columns",
+    )
+    sheet_parser.add_argument("--report", help="Report JSON from evaluate or gltf-measure --profile")
+    sheet_parser.set_defaults(run=review_sheet)
 
     args = parser.parse_args(argv)
     try:
         return args.run(args)
-    except profiles.ProfileError as error:
+    except (profiles.ProfileError, gltf.GltfError, review.ReviewError) as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_USAGE
 

@@ -1,0 +1,97 @@
+"""Write the review sheet: one self-contained HTML page for the human aesthetic sign-off."""
+import base64
+import json
+import mimetypes
+from html import escape
+from pathlib import Path
+
+STYLE = """
+:root { color-scheme: light dark; --bg: #ffffff; --fg: #1b1b1b; --muted: #5c5c5c; --line: #c9c9c9;
+  --fail-bg: #fde4e4; --fail-fg: #8a1111; --warn-bg: #fff1d6; --warn-fg: #6b4300; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #16181c; --fg: #e8e8e8; --muted: #a3a3a3; --line: #3c4047;
+    --fail-bg: #4a1d1d; --fail-fg: #ffb4b4; --warn-bg: #4a3a14; --warn-fg: #ffd98a; }
+}
+body { margin: 0 auto; max-width: 80rem; padding: 1rem; background: var(--bg); color: var(--fg);
+  font: 1rem/1.5 system-ui, sans-serif; }
+h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+h2 { font-size: 1.15rem; margin: 1.5rem 0 0.5rem; }
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+figure { margin: 0 0 1rem; }
+img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+figcaption { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid var(--line); padding: 0.3rem 0.6rem; text-align: left; vertical-align: top; }
+tr.fail-error { background: var(--fail-bg); color: var(--fail-fg); font-weight: 600; }
+tr.fail-warn { background: var(--warn-bg); color: var(--warn-fg); font-weight: 600; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 1rem; margin: 0; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+"""
+
+
+class ReviewError(ValueError):
+    """An image or report for the review sheet cannot be used."""
+
+
+def build_review_sheet(title, groups, output, report=None):
+    """Write the sheet. groups maps a label to image paths; report is a report from gameart.profile."""
+    columns = "".join(_group(label, images) for label, images in groups.items())
+    sections = [f'<div class="groups">{columns}</div>']
+    if report is not None:
+        sections.append(_report(report))
+    page = (
+        '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        f"<title>{escape(title)}</title>\n<style>{STYLE}</style>\n</head>\n"
+        f"<body>\n<h1>{escape(title)}</h1>\n" + "\n".join(sections) + "\n</body>\n</html>\n"
+    )
+    Path(output).write_text(page, encoding="utf-8")
+
+
+def _group(label, images):
+    figures = "".join(_figure(Path(image)) for image in images)
+    return f"<section>\n<h2>{escape(label)}</h2>\n{figures}</section>\n"
+
+
+def _figure(image):
+    mime_type = mimetypes.guess_type(image.name)[0]
+    if mime_type is None or not mime_type.startswith("image/"):
+        raise ReviewError(f"'{image}' is not an image file")
+    try:
+        data = base64.b64encode(image.read_bytes()).decode("ascii")
+    except OSError as error:
+        raise ReviewError(f"Cannot read image '{image}': {error}") from error
+    return (
+        f'<figure><img src="data:{mime_type};base64,{data}" alt="{escape(image.name)}">'
+        f"<figcaption>{escape(image.name)}</figcaption></figure>\n"
+    )
+
+
+def _report(report):
+    summary = [
+        ("Asset", report["asset"]),
+        ("Profile", report["profile"] or "none"),
+        ("Class", report["class"] or "none"),
+        ("Target", report["target"] or "none"),
+        ("Errors", report["errors"]),
+        ("Warnings", report["warnings"]),
+        ("Not measured", report["not_measured"]),
+    ]
+    items = "".join(f"<dt>{escape(name)}</dt><dd>{escape(str(value))}</dd>" for name, value in summary)
+    rows = "".join(_rule_row(rule) for rule in report["rules"])
+    return (
+        f"<h2>Summary</h2>\n<dl>{items}</dl>\n<h2>Rules</h2>\n"
+        '<div class="table-wrap"><table>\n<thead><tr><th>Id</th><th>Value</th><th>Constraint</th>'
+        f"<th>Severity</th><th>Status</th></tr></thead>\n<tbody>\n{rows}</tbody>\n</table></div>\n"
+    )
+
+
+def _rule_row(rule):
+    failed = rule["status"] == "fail"
+    css_class = f' class="fail-{"error" if rule["severity"] == "error" else "warn"}"' if failed else ""
+    value = json.dumps(rule["value"]) if "value" in rule else "-"
+    constraint = ", ".join(f"{key} {json.dumps(bound)}" for key, bound in rule["constraint"].items())
+    cells = (rule["id"], value, constraint, rule["severity"], rule["status"].upper() if failed else rule["status"])
+    return f"<tr{css_class}>" + "".join(f"<td>{escape(cell)}</td>" for cell in cells) + "</tr>\n"

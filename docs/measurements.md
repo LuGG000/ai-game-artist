@@ -7,39 +7,81 @@ The same id means the same thing in every source, so one rule can be checked in 
 
 | Id | Type | Meaning | Sources |
 |---|---|---|---|
-| `name` | string | Asset name | unity |
-| `triangles` | integer | Triangle count after triangulation. In Unity: summed over every mesh instance of the object, all LOD levels included | unity |
-| `vertices` | integer | Vertex count as stored by the source; differs between Blender and exported files because seams split vertices | unity |
-| `materials` | integer | Number of materials used | unity |
-| `ngons` | integer | Faces with more than four vertices | - |
-| `non_manifold_edges` | integer | Edges that do not belong to exactly two faces | - |
-| `bounds_max` | number | Largest side of the bounding box | unity |
-| `pivot_to_lowest_point` | number | Height of the lowest point above the origin | unity |
-| `meshes` | integer | Mesh instances: mesh filters and skinned mesh renderers that have a mesh | unity |
+| `name` | string | Asset name | blender, gltf, unity |
+| `triangles` | integer | Triangle count after triangulation. In Unity: summed over every mesh instance of the object, all LOD levels included | blender, gltf, unity |
+| `vertices` | integer | Vertex count as stored by the source; differs between Blender and exported files because seams split vertices | blender, gltf, unity |
+| `faces` | integer | Face count before triangulation | blender |
+| `quads` | integer | Faces with exactly four vertices | blender |
+| `ngons` | integer | Faces with more than four vertices | blender |
+| `triangle_faces` | integer | Faces with exactly three vertices | blender |
+| `non_manifold_edges` | integer | Edges that do not belong to exactly two faces; includes boundary edges and loose edges | blender |
+| `boundary_edges` | integer | Edges that belong to exactly one face | blender |
+| `loose_vertices` | integer | Vertices that belong to no edge | blender |
+| `loose_edges` | integer | Edges that belong to no face | blender |
+| `zero_area_faces` | integer | Faces with a world-space area below 1e-10 square metres | blender |
+| `inconsistent_normals` | integer | Faces wound against the consistent orientation of their surface; the outward orientation for closed surfaces, the majority for open ones | blender |
+| `poles_over_5` | integer | Vertices with more than five edges | blender |
+| `poles_3` | integer | Vertices with exactly three edges whose edges all belong to exactly two faces | blender |
+| `scale_applied` | boolean | The object scale is 1 on every axis; with child meshes, for all of them | blender |
+| `rotation_applied` | boolean | The object has no rotation; with child meshes, for all of them | blender |
+| `scale_x`, `scale_y`, `scale_z` | number | Object scale on one axis; negative when mirrored | blender |
+| `bounds_x`, `bounds_y`, `bounds_z` | number | Size of the world-space bounding box on one axis, in the axes of the source (Blender: Z is up; glTF and Unity: Y is up). In Unity: renderer bounds of an instance at the origin | blender, gltf, unity |
+| `bounds_max` | number | Largest side of the bounding box | blender, gltf, unity |
+| `pivot_to_lowest_point` | number | Height of the lowest point above the origin; negative when the lowest point is below it (glTF: relative to the origin of the single root node) | blender, gltf, unity |
+| `pivot_to_center_xy` | number | Horizontal distance from the origin to the centre of the bounding box (Z is up) | blender |
+| `pivot_to_center_xz` | number | Horizontal distance from the origin to the centre of the bounding box (Y is up) | unity |
+| `materials` | integer | Number of distinct materials used | blender, gltf, unity |
+| `material_names` | list of strings | Names of the used materials | blender, gltf, unity |
+| `empty_material_slots` | integer | Material slots without a material, used or not | blender |
+| `missing_materials` | integer | Renderer material slots that are empty or use the error shader | unity |
+| `shader_names` | list of strings | Names of the distinct shaders of the used materials | unity |
+| `modifiers` | integer | Modifiers still on the object; the other ids are measured with them applied | blender |
+| `uv_layers` | integer | Number of UV layers | blender |
+| `uv_sets_max` | integer | Most UV sets on one mesh or primitive | gltf, unity |
+| `has_uv2` | boolean | Every mesh has a second UV set (lightmap UVs); false without meshes | unity |
+| `uv_out_of_bounds_faces` | integer | Faces with a UV coordinate outside 0..1 in the active UV layer | blender |
+| `uv_overlapping_faces` | integer | Faces whose UV area overlaps the UV area of another face; touching along an edge is not overlapping | blender |
+| `uv_coverage` | number | Fraction of the 0..1 UV square covered by faces | blender |
+| `uv_raster_resolution` | integer | Edge length of the sample grid behind `uv_overlapping_faces` and `uv_coverage`; overlaps and gaps smaller than one cell are not seen | blender |
+| `uv_zero_area_faces` | integer | Faces with a UV area below 1e-9 square UV units | blender |
+| `uv_density_min`, `uv_density_max`, `uv_density_mean` | number | UV units per metre, square root of UV area over world area per face; the mean is weighted by world area | blender |
+| `texture_size_used` | number | Texture side in pixels behind the texel density; given by the caller or taken from the largest image of the used materials | blender |
+| `texel_density_min`, `texel_density_max`, `texel_density_mean` | number | Pixels per metre, the UV density times `texture_size_used`; absent when no texture size is known | blender |
+| `custom_normals` | boolean | The mesh has custom split normals | blender |
+| `sharp_edges` | integer | Edges marked sharp | blender |
+| `uv_seams` | integer | Edges marked as UV seam | blender |
+| `has_tangents` | boolean | Every mesh or primitive has tangents; false without meshes | gltf, unity |
+| `has_vertex_colors` | boolean | Every mesh or primitive has vertex colours; false without meshes | gltf, unity |
+| `meshes` | integer | Mesh instances; a mesh used twice counts twice. glTF: nodes with a mesh in the default scene. Unity: mesh filters and skinned mesh renderers that have a mesh | gltf, unity |
+| `primitives` | integer | Mesh primitives in the default scene, instances counted; each one is a draw call | gltf |
 | `submeshes` | integer | Submeshes summed over all mesh instances | unity |
 | `renderers` | integer | Renderer components, inactive ones included | unity |
-| `material_names` | list of strings | Names of the distinct materials | unity |
-| `shader_names` | list of strings | Names of the distinct shaders of those materials | unity |
-| `texture_count` | integer | Distinct textures referenced by the materials | unity |
-| `texture_sizes` | list of integers | Larger side in pixels of each distinct texture, as imported | unity |
-| `texture_max_size` | integer | Largest entry of `texture_sizes`; 0 without textures | unity |
-| `textures_non_power_of_two` | integer | Textures whose width or height is not a power of two | unity |
-| `bounds_x` | number | Size along X of the world-space renderer bounds of an instance at the origin | unity |
-| `bounds_y` | number | Size along Y of the same bounds | unity |
-| `bounds_z` | number | Size along Z of the same bounds | unity |
-| `pivot_to_center_xz` | number | Horizontal distance from the origin to the centre of the bounds | unity |
-| `uv_sets_max` | integer | Most UV sets present on one mesh | unity |
-| `has_uv2` | boolean | Every mesh has a second UV set (lightmap UVs); false without meshes | unity |
-| `has_tangents` | boolean | Every mesh has tangents; false without meshes | unity |
-| `has_vertex_colors` | boolean | Every mesh has vertex colours; false without meshes | unity |
-| `colliders` | integer | Collider components | unity |
-| `collider_types` | list of strings | Distinct collider component type names, sorted | unity |
-| `lod_levels` | integer | LOD levels of the LODGroup; 0 without one | unity |
+| `texture_count` | integer | Number of textures. glTF: images in the file, used or not. Unity: distinct textures referenced by the materials | gltf, unity |
+| `texture_sizes` | list of integers | Longer side in pixels of every texture. glTF: images whose size can be read (PNG, JPEG). Unity: sizes as imported | gltf, unity |
+| `texture_sizes_unknown` | integer | Images in another format, so their size is not in `texture_sizes` | gltf |
+| `texture_max_size` | integer | Largest value in `texture_sizes`; 0 without textures | gltf, unity |
+| `textures_non_power_of_two` | integer | Textures whose width or height is not a power of two | gltf, unity |
+| `image_mime_types` | list of strings | MIME type declared for every image | gltf |
+| `animations` | integer | Number of animations | gltf |
+| `skins` | integer | Number of skins | gltf |
 | `skinned_meshes` | integer | Skinned mesh renderers | unity |
 | `bones` | integer | Distinct bone transforms used by the skinned mesh renderers | unity |
 | `blend_shapes` | integer | Blend shapes summed over the skinned meshes | unity |
+| `colliders` | integer | Collider components | unity |
+| `collider_types` | list of strings | Distinct collider component type names, sorted | unity |
+| `lod_levels` | integer | LOD levels of the LODGroup; 0 without one | unity |
 | `meshes_readable` | integer | Meshes with read/write enabled | unity |
 | `importer` | string | Type name of the Unity importer of the source asset; `none` for objects that come from no asset | unity |
-| `missing_materials` | integer | Renderer material slots that are empty or use the error shader | unity |
+| `extensions_used` | list of strings | glTF `extensionsUsed` | gltf |
+| `extensions_required` | list of strings | glTF `extensionsRequired` | gltf |
+| `file_size_bytes` | integer | Size of the file on disk | gltf |
+| `validator_errors`, `validator_warnings`, `validator_infos`, `validator_hints` | integer | Issue counts of the Khronos glTF-Validator | gltf |
+| `validator_messages` | list of strings | `"<code> <pointer>"` for every validator error and warning | gltf |
 
-The "Sources" column lists the tools that produce the id; it is filled in as the tools are added.
+The UV ids except `uv_layers` are absent when a measured mesh has no UV layer. The "Sources" column lists the
+tools that produce the id.
+
+## Blender source
+
+`gameart/blender/measure.py` measures an object with its modifiers evaluated, in world space and in metres (scene
+unit scale applied). Child meshes of the object are measured together with it. See `README.md` for how to run it.
