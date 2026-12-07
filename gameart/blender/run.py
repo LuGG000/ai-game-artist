@@ -4,6 +4,7 @@
 
 Each command lives in the module that implements it; `run.py -- <command> --help` lists its options.
 
+    bake      Bake maps to textures, self or high-to-low (bake.py)
     measure   Measure objects and optionally judge them against an art profile (measure.py)
     uv        Mark seams, unwrap, set the texel density, pack and fit UV islands (uv.py)
 
@@ -20,11 +21,13 @@ from pathlib import Path
 # Blender does not know the repository; make `import gameart` work for a script started from anywhere.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from gameart.blender import bake  # noqa: E402
 from gameart.blender import cli  # noqa: E402
 from gameart.blender import measure  # noqa: E402
 from gameart.blender import uv  # noqa: E402
 
 COMMAND_MODULES = (
+    bake,
     measure,
     uv,
 )

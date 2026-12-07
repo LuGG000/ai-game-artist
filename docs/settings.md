@@ -60,3 +60,16 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `uv.lightmap.padding_pixels` | number | Pixels between lightmap islands and to the border, at `uv.lightmap.texture_size` | `uv` (`--lightmap-padding-pixels`) |
 | `uv.lightmap.texture_size` | number | Side of the lightmap in pixels | `uv` (`--lightmap-texture-size`) |
 | `uv.trims` | list | Trim sheet entries `{"material": "M_Trim_Wood", "rect": [u_min, v_min, u_max, v_max], "fit": "height"}`; `fit` is `height`, `width` or `stretch` | `uv` (`--trims`, a JSON list) |
+| `bake.size` | integer | Edge length of the square textures in pixels | `bake` |
+| `bake.samples` | integer | Cycles samples per texel | `bake` |
+| `bake.margin_pixels` | integer | Pixels the islands are extended into the texels around them | `bake` |
+| `bake.maps` | list of strings | Maps to bake: `base_color`, `normal`, `roughness`, `metallic`, `ao`, `emission`, `curvature`, `thickness`, `material_id` | `bake` |
+| `bake.image_format` | string | Blender image format id, e.g. `PNG` | `bake` |
+| `bake.device` | string | `GPU` (OptiX, then CUDA, else CPU) or `CPU` | `bake` |
+| `bake.cage_extrusion` | number, metres | High-to-low: how far the rays start above the low-poly surface | `bake`, high-to-low only |
+| `bake.max_ray_distance` | number, metres | High-to-low: how far the rays reach, 0 for unlimited | `bake`, high-to-low only |
+| `bake.thickness_distance` | number, metres | Solid depth at which the `thickness` map is 1 | `bake`, only with the `thickness` map |
+| `bake.pair_suffixes` | list of two strings | High-to-low: high suffix and low suffix that pair `--low` with its high-poly object by name | `bake`, `--low` without `--high` |
+| `bake.packing` | object | Channel-packed images: name to three or four entries, each a map id (`ao`, `metallic.r`) or a number | `bake`, optional |
+| `bake.fill` | object | Map id to the value (number, or 3 or 4 numbers) of texels no island covers | `bake`, optional |
+| `bake.uv_layer` | string | UV layer to bake onto; default the active one | `bake`, optional |

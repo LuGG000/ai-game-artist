@@ -73,6 +73,17 @@ measure.measure_object(bpy.data.objects["SM_Crate_01"])
 marks seams, unwraps, scales every island to a texel density, packs with a pixel margin and makes lightmap UVs; every
 value comes from an argument or the profile's `uv` settings. See `docs/uv.md`.
 
+## Long jobs
+
+`python -m gameart job start|status|wait|cancel|list` runs long commands, such as a headless Blender bake, as
+detached jobs with progress and cancel instead of through the Blender MCP socket. See `docs/jobs.md`.
+
+## Baking
+
+`run.py -- bake` bakes maps (base colour, normal, roughness, metallic, AO, emission, curvature, thickness, material
+id) from an object's own materials or from high-poly objects onto a low-poly object, with channel packing and an
+optional glTF-ready material. Every value comes from the art profile or an argument. See `docs/bake.md`.
+
 ## Crate example
 
 ```
