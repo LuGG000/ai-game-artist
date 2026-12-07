@@ -32,7 +32,7 @@ namespace LuGG.GameArt.Editor.Commands
         [CliGroupCommand(Group,
             "Copy a GLB, glTF or FBX file into the project and import it (GLB and glTF through glTFast). With prefab, also save a prefab variant of " +
             "the model with the requested settings; without it the other options are refused. Nothing is assumed: no scaling, no collider, " +
-            "no LOD group, not static. LOD levels are the child objects named with the suffix _LOD0, _LOD1, ... Overwrites the files it wrote " +
+            "no LOD group, not static, no collision objects. LOD levels are the child objects named with the suffix _LOD0, _LOD1, ... Overwrites the files it wrote " +
             "on an earlier run, so it can be repeated. Not undoable via Ctrl+Z.",
             Tags = new[] { "assets/import" }, Effect = CommandEffect.Destructive)]
         internal static ExitCode Import(CommandContext cmd,
@@ -42,7 +42,9 @@ namespace LuGG.GameArt.Editor.Commands
             [CliArg("prefab", "Asset path of the prefab variant to create, ending in .prefab.")] string prefab = null,
             [CliArg("collider", "Collider to add to the prefab: none, box (on the root), mesh or convex (on each mesh object). Needs prefab.")] ColliderKind collider = ColliderKind.None,
             [CliArg("lod-screen-heights", "Comma separated screen-relative transition heights, one per LOD level, decreasing, e.g. 0.6,0.3,0.1. Builds a LODGroup from the _LOD0, _LOD1, ... child objects. Needs prefab.")] string lodScreenHeights = null,
-            [CliArg("static", "Mark the prefab and its children static. Needs prefab.")] bool isStatic = false)
+            [CliArg("static", "Mark the prefab and its children static. Needs prefab.")] bool isStatic = false,
+            [CliArg("collision-objects", "Glob on the names of child objects that are collision meshes, e.g. *_COL. Each becomes a mesh collider on that object and is no longer rendered. Needs prefab.")] string collisionObjects = null,
+            [CliArg("collision-convex", "Make the mesh colliders created by collision-objects convex.")] bool collisionConvex = false)
         {
             return Run(cmd, () =>
             {
@@ -55,6 +57,8 @@ namespace LuGG.GameArt.Editor.Commands
                     Collider = collider,
                     LodScreenHeights = lodScreenHeights == null ? null : ArgumentLists.ParseNumbers(lodScreenHeights, "lod-screen-heights"),
                     MakeStatic = isStatic,
+                    CollisionObjects = collisionObjects,
+                    CollisionConvex = collisionConvex,
                 };
                 cmd.Result.Write(ModelImportService.Import(request));
             });

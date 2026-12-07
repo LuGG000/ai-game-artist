@@ -1,0 +1,62 @@
+---
+name: asset-loop
+description: Runs a 3D game asset through the whole loop of this toolkit, from a Blender model to a checked prefab in Unity with pictures for sign-off. Use when asked to build, finish, fix or re-export a game asset end to end, or to find out at which step an asset breaks.
+---
+
+# Asset loop
+
+Build, measure, fix, repeat. Numbers and pictures decide, not impressions. Every budget and every setting comes
+from the game's art profile (`docs/profiles.md`, `docs/settings.md`); if the game has none yet, use the
+`create-art-profile` skill first. Never fall back to numbers from an example profile.
+
+`BLENDER` is the Blender executable, `RUN` is `gameart/blender/run.py` of this toolkit, `P` the game's profile.
+Headless commands look like:
+
+```
+"$BLENDER" --background --factory-startup <file.blend> --python-exit-code 1 --python "$RUN" -- <command> [options]
+```
+
+Commands that change the file take `--save <out.blend>`; without it the change is lost. Exit code 0 means done or
+passed, 1 means a profile rule failed, 2 means a missing value or a usage error (the message names the argument
+and the settings key).
+
+## Steps
+
+1. **Model** in the live Blender through the Blender MCP, or with a script. Name the object as the profile's class
+   pattern asks. Save the file.
+2. **Measure and look**, then fix until the report passes:
+   - `measure --object NAME --profile P` (topology, normals, scale, pivot, materials, UVs).
+   - `diagnose --object NAME --mode face_orientation,wireframe --output-dir DIR` and look at the pictures.
+   - With reference images: `reference-setup`, then `reference-compare` for the silhouette overlap.
+3. **UVs**: `uv --object NAME --steps seams,unwrap,density,pack[,lightmap] --profile P --save uv.blend`. Check
+   `fits_unit_square` in the result; if it is false the texel density and texture size of the profile do not fit
+   this asset, which is a decision for the user, not something to shrink silently. Look at
+   `diagnose --mode uv_checker,texel_density,uv_layout`.
+4. **Bake** as a job, never through the MCP socket:
+   `python -m gameart job start --jobs-dir JOBS -- "$BLENDER" --background --factory-startup uv.blend --python-exit-code 1 --python "$RUN" -- bake --object NAME --profile P --textures-dir TEX --material-name M_NAME --save baked.blend`,
+   then `python -m gameart job wait --jobs-dir JOBS ID` (see the `long-jobs` and `bake-textures` skills).
+5. **LOD levels, collision, sockets** when the profile has settings for them: `lod`, then `collision`, then
+   sockets (`lod-and-collision` skill). Build LOD levels first.
+6. **Export and verify**: `export --object NAME --profile P --output-dir OUT`. It re-reads the file and compares
+   it with the source; exit code 1 means the file is not what Blender measured.
+7. **Check the file**: `python -m gameart gltf-measure --file OUT/NAME.glb --validator <gltf_validator> --profile P`.
+8. **Unity**: `unity command art import --source <abs path>/NAME.glb --destination Assets/.../NAME.glb --prefab Assets/.../NAME.prefab`
+   plus the options the asset needs (`--lod-screen-heights`, `--collision-objects`, `--collider`, `--target-size`,
+   `--static`), then `unity command art measure --asset <prefab> --output m.json` and
+   `python -m gameart evaluate --measurements m.json --profile P`. Check `unity command console status` for
+   errors (`import-3d-asset` and `validate-asset` skills).
+9. **Pictures for sign-off**: `unity command art review --asset <prefab> --output-dir DIR`, then
+   `python -m gameart review-sheet --title NAME --output review.html --group "Blender=..." --group "Unity=..." --report <report.json>`.
+   Look at the pictures yourself first. The final judgement of how the asset looks belongs to a person.
+
+## Rules
+
+- A report with `not_measured` rules is not a pass for those rules: each source measures different things, so
+  judge an asset by the Blender, the glTF and the Unity report together.
+- When a step fails, fix the cause in the earliest step that produced it and run the later steps again. Do not
+  patch the exported file or the Unity prefab by hand.
+- A different class name can be passed with `--class` when one asset needs other rules than its name pattern
+  gives it, for example a class that allows the triangles of all LOD levels in the exported file.
+- Keep every intermediate file of a run in one folder so a failed step can be repeated from the file before it.
+
+`examples/crate/art-profile.json` and `tests/test_asset_loop.py` show the headless steps 2 to 7 on a test crate.

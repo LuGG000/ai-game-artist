@@ -135,6 +135,40 @@ namespace LuGG.GameArt.Editor.Tests
         }
 
         [Test]
+        public void CollisionObjects_BecomeMeshCollidersAndAreNoLongerRendered()
+        {
+            var result = ModelImportService.Import(new ModelImportRequest
+            {
+                Source = WriteGlb("Collision.glb", "Model_LOD0", "Model_COL"),
+                Destination = TestFolder + "/Collision.glb",
+                PrefabPath = TestFolder + "/Collision.prefab",
+                CollisionObjects = "*_COL",
+                CollisionConvex = true,
+            });
+
+            Assert.AreEqual(1, result.CollisionObjects);
+            Assert.AreEqual(1, result.Measurement.Measurements["renderers"]);
+            Assert.AreEqual(1, result.Measurement.Measurements["colliders"]);
+            var collision = AssetDatabase.LoadAssetAtPath<GameObject>(TestFolder + "/Collision.prefab").transform.Find("Model_COL");
+            Assert.IsTrue(collision.GetComponent<MeshCollider>().convex);
+            Assert.IsNull(collision.GetComponent<MeshFilter>());
+        }
+
+        [Test]
+        public void CollisionObjects_WithoutAMatchingChild_IsAUsageError()
+        {
+            var exception = Assert.Throws<ArtCommandException>(() => ModelImportService.Import(new ModelImportRequest
+            {
+                Source = WriteGlb("Collision.glb", "Model_LOD0"),
+                Destination = TestFolder + "/Collision.glb",
+                PrefabPath = TestFolder + "/Collision.prefab",
+                CollisionObjects = "*_COL",
+            }));
+
+            StringAssert.Contains("*_COL", exception.Message);
+        }
+
+        [Test]
         public void MeshCollider_GoesOnlyOnTheFirstLodLevel()
         {
             var result = ModelImportService.Import(new ModelImportRequest

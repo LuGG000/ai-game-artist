@@ -92,7 +92,8 @@ How tightly it fits is measured, so that a profile can judge it:
 - `collision_triangles` and `collision_bounds_x`, `_y`, `_z`.
 
 The engine does not know that a collision mesh is not visual: glTF has no such flag, so the file carries the name.
-Unity's `art import` has no handling for collision meshes yet; use the naming the engine or its importer expects.
+Unity's `art import --collision-objects "<glob>"` turns the child objects named like the glob into mesh colliders and
+removes their renderers; pass the glob that fits `collision.name`.
 
 ## Pivot and transforms: `pivot`, `apply-transforms`
 
