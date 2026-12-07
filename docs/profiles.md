@@ -36,6 +36,8 @@ The profile lives in the game's repository, for example as `art-profile.json`. I
   given; `extends` inherits the rules of another class.
 - **Rules** are keyed by measurement id (see `measurements.md`). A rule has one or more constraints and an
   optional `severity` and `note`.
+- **Settings** sit next to `rules` in a class, an override or a target. They are the values the tools that
+  change an asset work with; see `settings.md`.
 - **Overrides** change rules for assets whose name matches a glob.
 - **Targets** are variants such as platforms or quality tiers. A target changes classes and can add overrides.
 - **`extends`** at the top merges this file over a parent profile, so a studio can keep shared rules in one place.

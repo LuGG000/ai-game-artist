@@ -157,3 +157,44 @@ def test_cli_exit_code_reports_the_verdict(tmp_path, capsys):
     assert cli.main(["evaluate", "--measurements", str(measurements), "--profile", str(strict)]) == cli.EXIT_FAILED
     assert json.loads(capsys.readouterr().out)["errors"] == 1
     assert cli.main(["evaluate", "--measurements", str(measurements), "--profile", str(tmp_path / "missing.json")]) == cli.EXIT_USAGE
+
+
+def test_settings_resolve_like_rules():
+    profile = {
+        "name": "game",
+        "classes": {
+            "base": {"settings": {"bake": {"size": 1024, "maps": ["base_color", "normal"]}}},
+            "prop": {"extends": "base", "match": "SM_*", "settings": {"uv": {"texel_density": 512}}},
+        },
+        "targets": {"handheld": {"classes": {"prop": {"settings": {"bake": {"size": 512}}}}}},
+        "overrides": [{"match": "SM_Gate_*", "settings": {"uv": {"texel_density": 1024}}}],
+    }
+
+    assert profiles.resolve_settings(profile, "SM_Crate_01") == (
+        "prop",
+        {"bake": {"size": 1024, "maps": ["base_color", "normal"]}, "uv": {"texel_density": 512}},
+    )
+    assert profiles.resolve_settings(profile, "SM_Gate_01", target="handheld")[1] == {
+        "bake": {"size": 512, "maps": ["base_color", "normal"]},
+        "uv": {"texel_density": 1024},
+    }
+
+
+def test_a_missing_setting_is_an_error_not_a_default():
+    settings = {"bake": {"size": 1024}}
+
+    assert profiles.require_setting(settings, "bake", "size") == 1024
+    with pytest.raises(profiles.ProfileError, match="bake.samples"):
+        profiles.require_setting(settings, "bake", "samples")
+
+
+def test_cli_prints_resolved_settings(tmp_path, capsys):
+    profile = tmp_path / "game.json"
+    profile.write_text(
+        json.dumps({"name": "game", "classes": {"prop": {"match": "SM_*", "settings": {"export": {"format": "GLB"}}}}})
+    )
+
+    assert cli.main(["settings", "--profile", str(profile), "--asset", "SM_Crate_01"]) == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "asset": "SM_Crate_01", "profile": "game", "class": "prop", "settings": {"export": {"format": "GLB"}},
+    }

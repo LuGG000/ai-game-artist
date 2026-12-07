@@ -48,6 +48,35 @@ def _load_profile(path, seen):
 
 def resolve_rules(profile, asset, class_name=None, target=None):
     """Return (class name, rules) for an asset: class chain, then target, then matching overrides."""
+    class_name, entry = _resolve(profile, asset, class_name, target)
+    for rule_id, rule in entry["rules"].items():
+        _check_rule(rule_id, rule)
+    return class_name, entry["rules"]
+
+
+def resolve_settings(profile, asset, class_name=None, target=None):
+    """Return (class name, settings) for an asset, resolved in the same order as the rules.
+
+    Settings are what the tools that change an asset work with (UV, bake, export, LOD, ...). Each tool
+    documents its keys in docs/settings.md.
+    """
+    class_name, entry = _resolve(profile, asset, class_name, target)
+    return class_name, entry["settings"]
+
+
+def require_setting(settings, *path):
+    """Return settings[path[0]][path[1]]...; a missing value is an error, never a built-in default."""
+    value = settings
+    for key in path:
+        if not isinstance(value, dict) or key not in value:
+            raise ProfileError(
+                f"Setting '{'.'.join(path)}' is not set; pass it as an argument or add it to the profile"
+            )
+        value = value[key]
+    return value
+
+
+def _resolve(profile, asset, class_name, target):
     classes = profile.get("classes", {})
     overrides = list(profile.get("overrides", []))
     if target is not None:
@@ -63,25 +92,26 @@ def resolve_rules(profile, asset, class_name=None, target=None):
         )
         if class_name is None:
             raise ProfileError(f"No class matches asset '{asset}'; name one of {sorted(classes)}")
-    rules = _class_rules(classes, class_name, ())
+    entry = _class_entry(classes, class_name, ())
     for override in overrides:
         if fnmatch.fnmatchcase(asset, override["match"]):
-            rules = merge(rules, override.get("rules", {}))
-    for rule_id, rule in rules.items():
-        _check_rule(rule_id, rule)
-    return class_name, rules
+            entry = merge(entry, _rules_and_settings(override))
+    return class_name, entry
 
 
-def _class_rules(classes, name, seen):
+def _rules_and_settings(entry):
+    return {"rules": entry.get("rules", {}), "settings": entry.get("settings", {})}
+
+
+def _class_entry(classes, name, seen):
     if name not in classes:
         raise ProfileError(f"Unknown class '{name}'; the profile defines {sorted(classes)}")
     if name in seen:
         raise ProfileError(f"Class '{name}' extends itself")
-    entry = classes[name]
-    rules = entry.get("rules", {})
-    if "extends" in entry:
-        rules = merge(_class_rules(classes, entry["extends"], seen + (name,)), rules)
-    return rules
+    entry = _rules_and_settings(classes[name])
+    if "extends" in classes[name]:
+        entry = merge(_class_entry(classes, classes[name]["extends"], seen + (name,)), entry)
+    return entry
 
 
 def _check_rule(rule_id, rule):

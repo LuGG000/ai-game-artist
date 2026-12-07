@@ -38,7 +38,8 @@
         "description": { "type": "string" },
         "extends": { "type": "string", "description": "Name of the class whose rules this class inherits." },
         "match": { "type": "string", "description": "Glob on the asset name that selects this class by default." },
-        "rules": { "$ref": "#/$defs/rules" }
+        "rules": { "$ref": "#/$defs/rules" },
+        "settings": { "$ref": "#/$defs/settings" }
       }
     },
     "overrides": {
@@ -46,13 +47,18 @@
       "description": "Rule changes for single assets, applied in order after the class rules.",
       "items": {
         "type": "object",
-        "required": ["match", "rules"],
+        "required": ["match"],
         "additionalProperties": false,
         "properties": {
           "match": { "type": "string", "description": "Glob on the asset name." },
-          "rules": { "$ref": "#/$defs/rules" }
+          "rules": { "$ref": "#/$defs/rules" },
+          "settings": { "$ref": "#/$defs/settings" }
         }
       }
+    },
+    "settings": {
+      "type": "object",
+      "description": "Values for the tools that change an asset (UV, bake, export, LOD, ...). Keys are documented in docs/settings.md."
     },
     "rules": {
       "type": "object",
