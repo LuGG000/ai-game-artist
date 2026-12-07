@@ -226,9 +226,7 @@ def _measure_mesh(obj, mesh, unit_scale, lightmap_layer):
     )
 
     edge_faces = np.bincount(corner_edge, minlength=len(edges))
-    valence = np.bincount(edges.ravel(), minlength=len(points))
-    on_open_edge = np.zeros(len(points), bool)
-    on_open_edge[edges[edge_faces != 2].ravel()] = True
+    valence, on_open_edge = vertex_valence(edges, edge_faces, len(points))
 
     slots = obj.material_slots
     used_slots = np.unique(np.clip(_read(mesh.polygons, "material_index", np.int32), 0, max(len(slots) - 1, 0)))
@@ -275,6 +273,18 @@ def _measure_mesh(obj, mesh, unit_scale, lightmap_layer):
             face_of_corner, triangle_corners, triangle_face, face_count,
         ),
     )
+
+
+def vertex_valence(edges, edge_faces, vertex_count):
+    """Return (edges of every vertex, whether the vertex lies on an edge that does not belong to exactly two faces).
+
+    edges: (E, 2) vertex indices; edge_faces: (E,) number of faces of every edge. The pole ids of
+    docs/measurements.md count vertices by this valence; `poles_3` ignores vertices on open edges.
+    """
+    valence = np.bincount(edges.ravel(), minlength=vertex_count)
+    on_open_edge = np.zeros(vertex_count, bool)
+    on_open_edge[edges[edge_faces != 2].ravel()] = True
+    return valence, on_open_edge
 
 
 def _count_inconsistent_faces(face_size, corner_vert, corner_edge, edge_faces, face_volume):

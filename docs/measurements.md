@@ -99,6 +99,21 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `silhouette_iou_<view>` | number | Intersection over union, 0..1, of the object's silhouette and the one in the reference image of the view (`front`, `back`, `left`, `right`, `top`), both fitted to the same bounding box | blender |
 | `silhouette_coverage_object_only_<view>`, `silhouette_coverage_reference_only_<view>` | number | Fraction of the union of both silhouettes that only the object, or only the reference image, covers | blender |
 | `silhouette_aspect_object_<view>`, `silhouette_aspect_reference_<view>` | number | Width over height of the bounding box of the object's silhouette, or of the reference silhouette | blender |
+| `retopo_max_distance` | number | Largest distance in metres between a retopology result and its source: vertices and face centres of the result against the source surface, vertices of the source against the result surface. `docs/retopo.md` | blender |
+| `retopo_mean_distance` | number | Mean of the mean distances of those two sample sets, in metres | blender |
+| `retopo_volume_ratio` | number | Volume of the retopology result over the volume of its source; absent unless both are closed | blender |
+| `quad_ratio`, `triangle_ratio`, `ngon_ratio` | number | Share of the faces with four, three, or more than four vertices | blender |
+| `poles_5` | integer | Vertices with exactly five edges whose edges all belong to exactly two faces | blender |
+| `pole_ratio` | number | Vertices that are poles (`poles_3`, `poles_5`, `poles_over_5`) over all vertices | blender |
+| `edge_loops_closed` | integer | Closed edge loops: chains of edges that run straight on at interior vertices with four edges and along open borders; absent without quads. Exact definition in `docs/retopo.md` | blender |
+| `edge_loop_length_min`, `edge_loop_length_max` | number | Shortest and longest closed edge loop, summed edge lengths in metres; absent without a closed loop | blender |
+| `quad_aspect_max`, `quad_aspect_mean` | number | Longest over shortest edge of a quad: the largest and the mean value; absent without quads | blender |
+| `quad_skew_max_degrees` | number | Largest deviation of a quad corner angle from 90 degrees | blender |
+| `face_planarity_max_degrees` | number | Largest angle between the normals of the two triangles a quad is split into along its 0-2 diagonal | blender |
+| `edge_length_min`, `edge_length_max`, `edge_length_mean` | number | Edge lengths in metres, world space | blender |
+| `joint_names` | list of strings | Vertex groups (bones) whose transition zones were checked | blender |
+| `joint_loops` | list of integers | Closed edge loops inside the weight transition zone of each joint, in the order of `joint_names` | blender |
+| `joint_loops_min` | integer | Smallest value of `joint_loops`; absent without joints | blender |
 
 The UV ids except `uv_layers` are absent when a measured mesh has no UV layer. The "Sources" column lists the
 tools that produce the id.
