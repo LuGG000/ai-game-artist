@@ -50,6 +50,13 @@ def evaluate(args):
     return exit_code(report)
 
 
+def settings(args):
+    profile = profiles.load_profile(args.profile)
+    class_name, resolved = profiles.resolve_settings(profile, args.asset, args.asset_class, args.target)
+    write_json({"asset": args.asset, "profile": profile.get("name"), "class": class_name, "settings": resolved})
+    return 0
+
+
 def gltf_measure(args):
     document = gltf.measure(args.file, args.validator)
     if not args.profile:
@@ -85,6 +92,13 @@ def main(argv=None):
     add_profile_arguments(evaluate_parser)
     evaluate_parser.add_argument("--asset", help="Asset name; default: the name in the measurement document")
     evaluate_parser.set_defaults(run=evaluate)
+
+    settings_parser = commands.add_parser(
+        "settings", help="Print the settings a game's art profile resolves to for one asset"
+    )
+    settings_parser.add_argument("--asset", required=True, help="Asset name")
+    add_profile_arguments(settings_parser)
+    settings_parser.set_defaults(run=settings)
 
     measure_parser = commands.add_parser(
         "gltf-measure", help="Measure a .glb or .gltf file; with a profile also judge it"
