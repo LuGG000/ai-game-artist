@@ -28,6 +28,9 @@ prefab is not static. Every value comes from the game's art profile or from the 
      the factor that was applied is reported as `scale_factor`.
    - `--collider box` puts one box collider on the root; `mesh` and `convex` put a mesh collider on each mesh
      object (on `_LOD0` objects only when the model has LOD levels).
+   - `--collision-objects "*_COL"` turns the child objects whose name matches the glob into mesh colliders on
+     those objects and removes their renderers; `--collision-convex true` makes the colliders convex. Use the
+     pattern the game's profile names its collision meshes with (`collision.name`).
    - `--lod-screen-heights` needs child objects named `<name>_LOD0`, `<name>_LOD1`, ... in the model and exactly
      one decreasing height per level. Without such children the command fails; name the levels in the source
      model and export again.

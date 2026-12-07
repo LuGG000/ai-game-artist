@@ -37,7 +37,7 @@ namespace LuGG.GameArt.Editor
 
             if (prefabPath != null)
             {
-                result.ScaleFactor = SavePrefab(model, prefabPath, request);
+                SavePrefab(model, prefabPath, request, result);
                 result.PrefabPath = prefabPath;
             }
 
@@ -51,7 +51,7 @@ namespace LuGG.GameArt.Editor
             {
                 if (request.ConfiguresPrefab)
                     throw ArtCommandException.InvalidUsage(
-                        "--target-size, --collider, --lod-screen-heights and --static configure the prefab; pass --prefab.");
+                        "--target-size, --collider, --lod-screen-heights, --static and --collision-objects configure the prefab; pass --prefab.");
                 return null;
             }
 
@@ -75,16 +75,17 @@ namespace LuGG.GameArt.Editor
             return model;
         }
 
-        /// <summary>Saves an instance of the model with the requested settings as a prefab variant and returns the scale factor applied, if any.</summary>
-        static float? SavePrefab(GameObject model, string prefabPath, ModelImportRequest request)
+        /// <summary>Saves an instance of the model with the requested settings as a prefab variant and records what was applied.</summary>
+        static void SavePrefab(GameObject model, string prefabPath, ModelImportRequest request, ModelImportResult result)
         {
             ArtPaths.EnsureAssetFolder(Path.GetDirectoryName(prefabPath).Replace('\\', '/'));
-            float? scaleFactor = null;
             using (var preview = new PreviewSceneScope())
             {
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, preview.Scene);
+                if (request.CollisionObjects != null)
+                    result.CollisionObjects = PrefabAuthoring.ConvertCollisionObjects(instance, request.CollisionObjects, request.CollisionConvex);
                 if (request.TargetSize.HasValue)
-                    scaleFactor = PrefabAuthoring.ScaleToTargetSize(instance, request.TargetSize.Value);
+                    result.ScaleFactor = PrefabAuthoring.ScaleToTargetSize(instance, request.TargetSize.Value);
 
                 var lods = LodLevels.Find(instance);
                 if (request.LodScreenHeights != null)
@@ -99,7 +100,6 @@ namespace LuGG.GameArt.Editor
             }
 
             AssetDatabase.SaveAssets();
-            return scaleFactor;
         }
     }
 }

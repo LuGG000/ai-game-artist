@@ -11,10 +11,10 @@ from pathlib import Path
 
 import bpy
 import numpy
+from io_scene_gltf2.blender.com import material_helpers
 
 OBJECT_NAME = "SM_Crate_01"
 BAKED_MATERIAL_NAME = "M_Crate_01"
-GLTF_OUTPUT_GROUP = "glTF Material Output"
 BAKE_MARGIN_FRACTION = 1.0 / 32.0
 GPU_DEVICE_TYPES = ("OPTIX", "CUDA")
 SRGB = "sRGB"
@@ -87,13 +87,12 @@ def save_png(image, path):
 
 
 def gltf_output_group():
-    """Node group the glTF exporter reads the occlusion texture from."""
-    group = bpy.data.node_groups.get(GLTF_OUTPUT_GROUP)
-    if group is None:
-        group = bpy.data.node_groups.new(GLTF_OUTPUT_GROUP, "ShaderNodeTree")
-        group.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
-        group.nodes.new("NodeGroupInput")
-    return group
+    """The node group the glTF add-on reads the occlusion texture from.
+
+    The add-on builds it, so that its importer finds every socket it expects when it meets the group again.
+    """
+    name = material_helpers.get_gltf_node_name()
+    return bpy.data.node_groups.get(name) or material_helpers.create_settings_group(name)
 
 
 def build_baked_material(base_color, normal, orm):

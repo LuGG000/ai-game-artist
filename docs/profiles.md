@@ -38,6 +38,9 @@ The profile lives in the game's repository, for example as `art-profile.json`. I
   optional `severity` and `note`.
 - **Settings** sit next to `rules` in a class, an override or a target. They are the values the tools that
   change an asset work with; see `settings.md`.
+- **Documents** (`"documents": {"style_guide": "docs/art/style-guide.md"}`, at the top level) name the files of
+  the game that an agent reads before it works on assets: style guide, naming scheme, PBR reference values. Paths
+  are relative to the profile file; `python -m gameart settings` prints them as absolute paths.
 - **Overrides** change rules for assets whose name matches a glob.
 - **Targets** are variants such as platforms or quality tiers. A target changes classes and can add overrides.
 - **`extends`** at the top merges this file over a parent profile, so a studio can keep shared rules in one place.

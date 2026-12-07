@@ -78,7 +78,7 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `uv.unwrap.method` | string | `angle_based`, `conformal`, `minimum_stretch` or `smart_project` | `uv` (`--unwrap-method`) |
 | `uv.unwrap.angle` | number | Degrees; the angle limit of `smart_project`, required for that method | `uv` (`--unwrap-angle`) |
 | `uv.texel_density` | number | Pixels per metre every UV island is scaled to; the texel density picture of `diagnose` is coloured relative to it | `uv`, `diagnose` (`--texel-density`) |
-| `uv.texture_size` | number | Side of the square texture in pixels that texel density and padding refer to | `uv`, `diagnose` (`--texture-size`) |
+| `uv.texture_size` | number | Side of the square texture in pixels that texel density and padding refer to | `uv`, `diagnose`, `measure` (`--texture-size`) |
 | `uv.padding_pixels` | number | Pixels between packed islands and between islands and the border, at `uv.texture_size` | `uv` (`--padding-pixels`) |
 | `uv.pack.rotate` | boolean | Islands may turn by multiples of 90 degrees while packing | `uv` (`--pack-rotate`) |
 | `uv.pack.keep_scale` | boolean | Pack without changing island sizes. Optional: without it the scale is kept exactly when a density step ran earlier in the same command | `uv` (`--pack-keep-scale`) |
