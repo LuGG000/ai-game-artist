@@ -9,6 +9,8 @@ Each command lives in the module that implements it; `run.py -- <command> --help
     collision          Build the collision mesh of an asset and measure how tightly it fits (collision.py)
     diagnose           Render diagnostic pictures that show modelling defects (diagnostics.py)
     export             Export assets to glTF or FBX and check the files against the source (export.py)
+    kit-check          Measure modular kit pieces and the seams between neighbours (kit.py)
+    kit-snap           Snap kit pieces and their border vertices to the grid (kit.py)
     lod                Build LOD levels below the asset root and measure them (lod.py)
     measure            Measure objects and optionally judge them against an art profile (measure.py)
     pivot              Move the origin of an object without moving its geometry (pivot.py)
@@ -35,6 +37,7 @@ from gameart.blender import cli  # noqa: E402
 from gameart.blender import collision  # noqa: E402
 from gameart.blender import diagnostics  # noqa: E402
 from gameart.blender import export  # noqa: E402
+from gameart.blender import kit  # noqa: E402
 from gameart.blender import lod  # noqa: E402
 from gameart.blender import measure  # noqa: E402
 from gameart.blender import pivot  # noqa: E402
@@ -47,6 +50,7 @@ COMMAND_MODULES = (
     collision,
     diagnostics,
     export,
+    kit,
     lod,
     measure,
     pivot,

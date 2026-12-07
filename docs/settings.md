@@ -71,6 +71,10 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `collision.max_triangles` | integer | Triangle limit of a `decimated_hull`, at least 4; needed for that kind only | collision |
 | `pivot.origin` | `base_center`, `center`, `bounds_min` or `[x, y, z]` | Where the origin goes; `[x, y, z]` is a world position | pivot |
 | `sockets.pattern` | string | Glob on the names of the empties that count as sockets, e.g. `SOCKET_*` | sockets |
+| `kit.grid` | number or `[x, y, z]` | Cell size of the modular kit in metres | `kit-check`, `kit-snap` (`--grid`) |
+| `kit.pivot` | `base_center`, `bounds_min`, `center` | Where the origin of a kit piece must sit relative to its bounds | `kit-check` (`--pivot`) |
+| `kit.tolerance` | number, metres | How far a coordinate may be off a grid line and still count as on it; how far two border vertices may be apart and still meet | `kit-check`, `kit-snap` with `--vertices` (`--tolerance`) |
+| `kit.border_band` | number, metres | A vertex nearer than this to a bounding plane but not on it is a lip | `kit-check` (`--border-band`) |
 | `uv.seams.from_sharp` | boolean | Mark edges that are marked sharp as UV seams | `uv` (`--seams-from-sharp`) |
 | `uv.seams.from_material_borders` | boolean | Mark edges between faces of different materials as UV seams | `uv` (`--seams-from-material-borders`) |
 | `uv.seams.angle` | number | Degrees; also mark edges whose faces enclose a greater angle. Optional: without it no edge is marked for its angle | `uv` (`--seams-angle`) |
