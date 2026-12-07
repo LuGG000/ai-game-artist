@@ -102,7 +102,8 @@ treats the three images alike. That is a design of its own, and a map that is no
 ## Baked material
 
 `--material-name NAME` builds a material and gives it to the object (the object's material slots are replaced by
-this one material and all faces use it). Without the option the object's materials are not touched. The material is
+this one material and all faces use it; a material of that name that exists already is an error, exit code 2, so pick
+another name or remove the old material). Without the option the object's materials are not touched. The material is
 wired the way the glTF exporter reads it:
 
 - `base_color` and `emission` (with Emission Strength 1) image to the Principled BSDF,

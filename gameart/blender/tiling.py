@@ -432,7 +432,10 @@ def add_command(commands):
 
 def _bake_command(args):
     if args.material not in bpy.data.materials:
-        raise ValueError(f"No material named '{args.material}' in the file")
+        raise ValueError(
+            f"No material named '{args.material}' in the file; a material without users is not saved in a .blend "
+            "file, give it a fake user"
+        )
     settings = cli.apply_setting_arguments(cli.load_settings(args, args.material), args)
     size = cli.option(args.tile_size_metres, settings, "tile", "size_metres")
     # The plane fills the whole UV square, so there is no island border to extend: no margin, no UV layer choice.

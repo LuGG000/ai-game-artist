@@ -740,6 +740,11 @@ def _run_command(args):
     plan = _plan(args)
     if args.material_name and len(plan) != 1:
         raise ValueError("--material-name needs exactly one object to bake")
+    if args.material_name and args.material_name in bpy.data.materials:
+        raise ValueError(
+            f"A material named '{args.material_name}' exists already; pick another --material-name or remove "
+            "the old material"
+        )
     resolved = [
         (target, sources, resolve_options(args, settings, target, sources)) for target, sources, settings in plan
     ]
