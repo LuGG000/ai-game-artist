@@ -79,6 +79,16 @@ def apply_setting_arguments(settings, args):
     return settings
 
 
+def add_save_argument(parser):
+    parser.add_argument("--save", metavar="BLEND", help="Save the file here after the change; otherwise it is lost")
+
+
+def save_if_asked(args):
+    """Save the open file to --save; the commands that change the scene call this once, after the last change."""
+    if args.save:
+        bpy.ops.wm.save_as_mainfile(filepath=args.save)
+
+
 def option(argument, settings, *path):
     """The value of a command-line argument; when it was not given, the setting at path, which must exist."""
     return argument if argument is not None else profiles.require_setting(settings, *path)

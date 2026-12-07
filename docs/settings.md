@@ -61,3 +61,8 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `export.fbx.apply_unit_scale` | boolean | FBX only: apply the scene's unit scale | export |
 | `export.fbx.mesh_smooth_type` | `OFF`, `FACE`, `EDGE`, `SMOOTH_GROUP` | FBX only: how smoothing is written | export |
 | `export.fbx.colors_type` | `NONE`, `SRGB`, `LINEAR` | FBX only, needed when `export.vertex_colors` is true | export |
+| `lod.method` | `collapse`, `planar`, `unsubdivide` | How the levels are made: edge collapse, dissolving flat faces, undoing subdivision | lod |
+| `lod.levels` | list of objects | One entry per level after LOD0: `{"ratio": 0.5}` or `{"triangles": 400}` for `collapse`, `{"angle": 5}` degrees for `planar`, `{"iterations": 1}` for `unsubdivide` | lod |
+| `lod.preserve_uv_seams` | boolean | `planar` only (needed there): do not dissolve across UV seams and UV borders. Not available for the other methods; a true value is an error | lod |
+| `lod.preserve_sharp` | boolean | `planar` only (needed there): do not dissolve across sharp edges. A true value is an error for the other methods | lod |
+| `lod.preserve_boundaries` | boolean | `planar` only (needed there): keep the open borders of the mesh. A true value is an error for the other methods | lod |
