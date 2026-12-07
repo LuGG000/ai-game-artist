@@ -14,7 +14,7 @@ Live Blender, also through the Blender MCP:
     from gameart.blender import measure
     measure.measure_object(bpy.data.objects["X"])
 
-Headless: see run.py.
+Headless: `run.py -- measure`, see run.py and add_command below.
 """
 import math
 from collections import Counter
@@ -22,6 +22,9 @@ from typing import NamedTuple
 
 import bpy
 import numpy as np
+
+from gameart import profile as profiles
+from gameart.blender import cli
 
 DECIMALS = 6  # Floats are rounded to this many decimals; the noise below it is float32 storage.
 TRANSFORM_TOLERANCE = 1e-5  # Scale and rotation count as applied when they differ from identity by less.
@@ -422,3 +425,31 @@ def _sample_hits(triangles, resolution):
         )
         yield (row * resolution + column)[inside], triangle[inside]
         start = stop
+
+
+def add_command(commands):
+    """Register `measure`: measurement documents, or reports when a profile is given.
+
+    One --object gives one JSON object; several --object or --all-meshes give a JSON array.
+    """
+    parser = commands.add_parser("measure", help="Measure objects, optionally judge them against a profile")
+    cli.add_object_arguments(parser)
+    cli.add_profile_arguments(parser)
+    parser.add_argument("--texture-size", type=float, help="Texture side in pixels for the texel density")
+    parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    parser.set_defaults(run=_run_command)
+
+
+def _run_command(args):
+    profile = profiles.load_profile(args.profile) if args.profile else None
+    documents = []
+    for obj in cli.select_objects(args):
+        measurements = measure_object(obj, args.texture_size)
+        if profile is None:
+            documents.append({"asset": obj.name, "source": cli.SOURCE, "measurements": measurements})
+        else:
+            documents.append(
+                profiles.build_report(obj.name, cli.SOURCE, measurements, profile, args.asset_class, args.target)
+            )
+    cli.write_result(documents[0] if cli.single_object(args) else documents, args.output)
+    return cli.EXIT_FAILED if any(document.get("passed") is False for document in documents) else 0

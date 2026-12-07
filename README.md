@@ -11,7 +11,7 @@ profile; without a profile the validators only measure.
 | Path | Content |
 |---|---|
 | `gameart/` | Python package (standard library only, apart from `gameart/blender/`): profile loading and evaluation, glTF measuring, review sheet, `python -m gameart` |
-| `gameart/blender/` | Blender-side measuring (runs inside Blender): `measure.py` and the headless entry `run.py` |
+| `gameart/blender/` | Blender-side tools (run inside Blender); `run.py` is the headless entry, each module registers its own command |
 | `schema/` | JSON Schema of the art profile |
 | `profiles/examples/` | Example profiles; no game inherits from them |
 | `docs/` | Profile format and measurement ids |
