@@ -67,6 +67,12 @@ from gameart.blender import measure
 measure.measure_object(bpy.data.objects["SM_Crate_01"])
 ```
 
+## Pictures and references
+
+`run.py -- diagnose` renders pictures that show defects (flipped faces, UV stretch, texel density, seams) and
+`run.py -- reference-setup` and `reference-compare` place reference images and measure silhouette overlap. See
+`docs/diagnostics.md` and `docs/reference.md`.
+
 ## Crate example
 
 ```

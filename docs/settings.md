@@ -45,3 +45,5 @@ The first level is the name of the tool area. Each tool lists its keys here when
 
 | Key | Type | Meaning | Used by |
 |---|---|---|---|
+| `uv.texel_density` | number | Target texel density in pixels per metre; the texel density map is coloured relative to it | `diagnose` |
+| `uv.texture_size` | number | Texture side in pixels that the texel density refers to | `diagnose` |

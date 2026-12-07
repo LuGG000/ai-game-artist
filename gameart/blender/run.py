@@ -5,6 +5,8 @@
 Each command lives in the module that implements it; `run.py -- <command> --help` lists its options.
 
     measure   Measure objects and optionally judge them against an art profile (measure.py)
+    diagnose  Render diagnostic pictures that show modelling defects (diagnostics.py)
+    reference-setup, reference-compare   Place reference images; measure silhouette against them (reference.py)
 
 A result goes to --output. Without it, it is printed to stdout as a single line that starts with "gameart " and
 holds the JSON, because Blender writes its own log lines to stdout too.
@@ -20,10 +22,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from gameart.blender import cli  # noqa: E402
+from gameart.blender import diagnostics  # noqa: E402
 from gameart.blender import measure  # noqa: E402
+from gameart.blender import reference  # noqa: E402
 
 COMMAND_MODULES = (
     measure,
+    diagnostics,
+    reference,
 )
 
 
