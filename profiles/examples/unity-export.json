@@ -1,0 +1,30 @@
+{
+  "$schema": "../../schema/art-profile.schema.json",
+  "name": "unity-export",
+  "description": "Example only: export settings that work with Unity and glTFast (GLB, Y up, tangents, modifiers applied, triangulated). No game inherits from this file; copy what fits into the game's own profile.",
+  "classes": {
+    "prop": {
+      "match": "SM_*",
+      "settings": {
+        "export": {
+          "format": "GLB",
+          "apply_modifiers": true,
+          "tangents": true,
+          "y_up": true,
+          "triangulate": true,
+          "vertex_colors": false,
+          "image_format": "AUTO",
+          "file_name": "{name}.glb",
+          "directory": ".",
+          "exclude_collections": ["Reference"],
+          "selection": "object_and_children"
+        }
+      },
+      "rules": {
+        "export_triangles_delta": { "equals": 0, "note": "The file holds the triangles that Blender measures." },
+        "export_materials_delta": { "equals": 0 },
+        "export_bounds_max_delta": { "max": 0.0001, "note": "Float32 storage in the file." }
+      }
+    }
+  }
+}

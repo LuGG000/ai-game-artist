@@ -74,7 +74,9 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `blend_shapes` | integer | Blend shapes summed over the skinned meshes | unity |
 | `colliders` | integer | Collider components | unity |
 | `collider_types` | list of strings | Distinct collider component type names, sorted | unity |
-| `lod_levels` | integer | LOD levels of the LODGroup; 0 without one | unity |
+| `lod_levels` | integer | LOD levels. Unity: of the LODGroup, 0 without one. Blender: the `_LOD<n>` children of the asset root, LOD0 included | blender, unity |
+| `lod_triangles` | list of integers | Triangles of every LOD level, LOD0 first | blender |
+| `lod_ratios` | list of numbers | Triangles of every LOD level as a share of those of LOD0, LOD0 first | blender |
 | `meshes_readable` | integer | Meshes with read/write enabled | unity |
 | `importer` | string | Type name of the Unity importer of the source asset; `none` for objects that come from no asset | unity |
 | `extensions_used` | list of strings | glTF `extensionsUsed` | gltf |
@@ -82,6 +84,18 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `file_size_bytes` | integer | Size of the file on disk | gltf |
 | `validator_errors`, `validator_warnings`, `validator_infos`, `validator_hints` | integer | Issue counts of the Khronos glTF-Validator | gltf |
 | `validator_messages` | list of strings | `"<code> <pointer>"` for every validator error and warning | gltf |
+| `export_triangles_delta` | integer | Absolute difference of the triangles between the Blender source and the exported file; the larger one of the readers | blender |
+| `export_materials_delta` | integer | Absolute difference of the used materials between source and exported file | blender |
+| `export_bounds_max_delta` | number | Largest absolute difference of the bounding box size on one axis between source and exported file, axes converted | blender |
+| `export_pivot_delta` | number | Absolute difference of `pivot_to_lowest_point` between source and exported file | blender |
+| `export_uv_layers_delta` | integer | Absolute difference of the UV layers between source and exported file | blender |
+| `export_checks_failed` | integer | Checks of the export verification that failed, material names included | blender |
+| `collision_triangles` | integer | Triangles of the collision mesh | blender |
+| `collision_bounds_x`, `collision_bounds_y`, `collision_bounds_z` | number | Size of the world-space bounding box of the collision mesh on one axis | blender |
+| `collision_volume_ratio` | number | Volume of the collision mesh over the volume of the box of the visual meshes, both in the axes of the asset root; 1 for a box. Absent when the visual meshes are flat | blender |
+| `collision_max_distance` | number | Largest distance in metres from a sample point of the visual meshes to the collision surface; the samples are the vertices, edge midpoints and face centres | blender |
+| `sockets` | integer | Sockets of the asset: empties that match the socket pattern below the asset root | blender |
+| `socket_names` | list of strings | Names of the sockets, sorted | blender |
 | `silhouette_iou_<view>` | number | Intersection over union, 0..1, of the object's silhouette and the one in the reference image of the view (`front`, `back`, `left`, `right`, `top`), both fitted to the same bounding box | blender |
 | `silhouette_coverage_object_only_<view>`, `silhouette_coverage_reference_only_<view>` | number | Fraction of the union of both silhouettes that only the object, or only the reference image, covers | blender |
 | `silhouette_aspect_object_<view>`, `silhouette_aspect_reference_<view>` | number | Width over height of the bounding box of the object's silhouette, or of the reference silhouette | blender |

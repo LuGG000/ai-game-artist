@@ -67,6 +67,12 @@ from gameart.blender import measure
 measure.measure_object(bpy.data.objects["SM_Crate_01"])
 ```
 
+## Export, LOD levels and collision
+
+`run.py -- export` writes assets to GLB, glTF or FBX with the game's `export` settings and checks each file against
+the Blender source (`docs/export.md`). `lod`, `collision`, `pivot`, `apply-transforms` and `sockets` build LOD
+levels, collision meshes, pivots and sockets that travel with the asset (`docs/lod-collision.md`).
+
 ## Pictures and references
 
 `run.py -- diagnose` renders pictures that show defects (flipped faces, UV stretch, texel density, seams) and

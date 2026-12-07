@@ -4,11 +4,18 @@
 
 Each command lives in the module that implements it; `run.py -- <command> --help` lists its options.
 
-    bake      Bake maps to textures, self or high-to-low (bake.py)
-    measure   Measure objects and optionally judge them against an art profile (measure.py)
-    diagnose  Render diagnostic pictures that show modelling defects (diagnostics.py)
-    reference-setup, reference-compare   Place reference images; measure silhouette against them (reference.py)
-    uv        Mark seams, unwrap, set the texel density, pack and fit UV islands (uv.py)
+    apply-transforms   Bake location, rotation or scale into the mesh (pivot.py)
+    bake               Bake maps to textures, self or high-to-low (bake.py)
+    collision          Build the collision mesh of an asset and measure how tightly it fits (collision.py)
+    diagnose           Render diagnostic pictures that show modelling defects (diagnostics.py)
+    export             Export assets to glTF or FBX and check the files against the source (export.py)
+    lod                Build LOD levels below the asset root and measure them (lod.py)
+    measure            Measure objects and optionally judge them against an art profile (measure.py)
+    pivot              Move the origin of an object without moving its geometry (pivot.py)
+    reference-compare  Measure the silhouette of an object against a reference image (reference.py)
+    reference-setup    Place reference images in the orthographic views (reference.py)
+    sockets            List the sockets of an asset (sockets.py)
+    uv                 Mark seams, unwrap, set the texel density, pack and fit UV islands (uv.py)
 
 A result goes to --output. Without it, it is printed to stdout as a single line that starts with "gameart " and
 holds the JSON, because Blender writes its own log lines to stdout too.
@@ -25,16 +32,26 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from gameart.blender import bake  # noqa: E402
 from gameart.blender import cli  # noqa: E402
+from gameart.blender import collision  # noqa: E402
 from gameart.blender import diagnostics  # noqa: E402
+from gameart.blender import export  # noqa: E402
+from gameart.blender import lod  # noqa: E402
 from gameart.blender import measure  # noqa: E402
+from gameart.blender import pivot  # noqa: E402
 from gameart.blender import reference  # noqa: E402
+from gameart.blender import sockets  # noqa: E402
 from gameart.blender import uv  # noqa: E402
 
 COMMAND_MODULES = (
     bake,
-    measure,
+    collision,
     diagnostics,
+    export,
+    lod,
+    measure,
+    pivot,
     reference,
+    sockets,
     uv,
 )
 
