@@ -4,7 +4,10 @@ import subprocess
 
 import pytest
 
-from blender_run import BLENDER, MODEL_CRATE, SCRIPTS, UNITY_EXPORT_PROFILE, VALIDATOR, run_blender, run_tool
+from blender_run import (
+    BLENDER, GODOT_EXPORT_PROFILE, MODEL_CRATE, SCRIPTS, UNITY_EXPORT_PROFILE, UNREAL_EXPORT_PROFILE, VALIDATOR,
+    run_blender, run_tool,
+)
 from gameart import gltf
 
 pytestmark = pytest.mark.skipif(not BLENDER, reason="GAMEART_BLENDER is not set")
@@ -141,6 +144,37 @@ def test_an_fbx_is_checked_by_importing_it_again(scene, tmp_path):
     assert result["verified"] is True
     assert {check["reader"] for check in result["export_checks"]} == {"blender"}
     assert result["path"].endswith("SM_Box_01.fbx")
+
+
+def test_the_godot_example_exports_a_glb_whose_collision_node_is_named_by_the_profile(crate, tmp_path):
+    hulled = tmp_path / "hulled.blend"
+    run_tool(crate, "collision", "--object", "SM_Crate_01", "--profile", GODOT_EXPORT_PROFILE, "--save", hulled)
+
+    result, _ = run_tool(
+        hulled, "export", "--object", "SM_Crate_01", "--profile", GODOT_EXPORT_PROFILE, "--output-dir", tmp_path / "out"
+    )
+
+    assert result["format"] == "GLB"
+    assert result["verified"] is True
+    assert result["passed"] is True
+    assert "SM_Crate_01-convcolonly" in node_names(result["path"])
+    assert_valid_gltf(result["path"])
+
+
+def test_the_unreal_example_writes_an_fbx_that_is_only_round_tripped_in_blender(crate, tmp_path):
+    hulled = tmp_path / "hulled.blend"
+    run_tool(crate, "collision", "--object", "SM_Crate_01", "--profile", UNREAL_EXPORT_PROFILE, "--save", hulled)
+
+    result, _ = run_tool(
+        hulled, "export", "--object", "SM_Crate_01", "--profile", UNREAL_EXPORT_PROFILE, "--verify",
+        "--output-dir", tmp_path / "out",
+    )
+
+    assert result["format"] == "FBX"
+    assert result["verified"] is True
+    assert result["passed"] is True
+    assert {check["reader"] for check in result["export_checks"]} == {"blender"}
+    assert (tmp_path / "out" / "SM_Crate_01.fbx").stat().st_size > 0
 
 
 def test_a_missing_setting_is_a_usage_error_that_names_the_key(scene, tmp_path):

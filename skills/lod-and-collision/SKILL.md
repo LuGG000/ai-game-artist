@@ -25,13 +25,18 @@ result, and give that file to the next command. In a live Blender nothing needs 
    ```
    Check `pivot_to_lowest_point`, `pivot_to_center_xy`, `scale_applied` and `rotation_applied` in the result and
    `world_bounds_shift` (0 means nothing moved in the world). Use the origin the profile's `pivot.origin` names.
-2. Build the LOD levels. The asset becomes an empty `SM_Crate_01` with children `SM_Crate_01_LOD0`, `_LOD1`, ...:
+2. Build the LOD levels. The asset becomes an empty `SM_Crate_01` with the levels as children, named by the
+   profile's `lod.name` (`--name-pattern`), for example `SM_Crate_01_LOD0`, `SM_Crate_01_LOD1`, ...:
    ```
    lod --object SM_Crate_01 --ratios 0.5,0.25 --method collapse --profile art-profile.json
    ```
+   The pattern, with `{name}` and `{index}`, is the convention of the engine or its importer, so take it from the
+   profile or the user; Unity's `art import --lod-screen-heights` of this toolkit expects the suffix `_LOD<n>`
+   (`{name}_LOD{index}`). Later commands find the levels by the custom property `gameart_lod_level`, not by the
+   name.
    Read `levels`: `requested` against `triangles` and `ratio`, `lod_triangles` and `lod_ratios`. With `planar`
    the three `--preserve-*` options are required; `collapse` and `unsubdivide` cannot honour them and refuse
-   a true value. Running it again replaces the levels above LOD0.
+   a true value. Running it again replaces the levels above level 0.
 3. Build the collision mesh (after the levels, so it is a child of the root):
    ```
    collision --object SM_Crate_01 --kind convex_hull --set collision.name='{name}_COL'
@@ -50,7 +55,7 @@ result, and give that file to the next command. In a live Blender nothing needs 
 
 - Never pick a ratio, kind, name, triangle limit or origin because it looks reasonable. Ask the user, or read the
   profile; a missing value is an error the command reports with the key.
-- Do not delete or edit `_LOD0` by hand to make a level fit; change the settings and build again.
+- Do not delete or edit level 0 by hand to make a level fit; change the settings and build again.
 - A `--set KEY=VALUE` is for one run; changes that should last belong in the profile.
 - Collision meshes carry the custom property `gameart_collision` and are not rendered in Blender, but glTF has no
   such flag; check how the engine treats a mesh with the collision name.

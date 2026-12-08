@@ -11,6 +11,8 @@ RUN = ROOT / "gameart" / "blender" / "run.py"
 SCRIPTS = ROOT / "tests" / "blender"
 MODEL_CRATE = ROOT / "examples" / "crate" / "model_crate.py"
 UNITY_EXPORT_PROFILE = ROOT / "profiles" / "examples" / "unity-export.json"
+GODOT_EXPORT_PROFILE = ROOT / "profiles" / "examples" / "godot-export.json"
+UNREAL_EXPORT_PROFILE = ROOT / "profiles" / "examples" / "unreal-export.json"
 STDOUT_PREFIX = "gameart "
 
 

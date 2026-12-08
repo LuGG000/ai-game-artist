@@ -65,6 +65,7 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `export.deform_bones_only` | boolean | Skinned assets: only the deform bones become joints (the exporter's option to export deformation bones only), needed for Rigify rigs | export |
 | `export.animations` | boolean | Skinned assets: export the actions of the armature as glTF animations | export |
 | `export.rest_position` | boolean | Skinned assets: write the skeleton in rest pose instead of the current pose; the verification measures the rest pose too | export |
+| `lod.name` | string | Name pattern of the levels; `{name}` is the name of the asset root, `{index}` the level (0 for the original mesh); it must contain `{index}`. The pattern is the convention of the engine or its importer, e.g. `{name}_LOD{index}`, which Unity's `art import --lod-screen-heights` expects | lod (`--name-pattern`) |
 | `lod.method` | `collapse`, `planar`, `unsubdivide` | How the levels are made: edge collapse, dissolving flat faces, undoing subdivision | lod |
 | `lod.levels` | list of objects | One entry per level after LOD0: `{"ratio": 0.5}` or `{"triangles": 400}` for `collapse`, `{"angle": 5}` degrees for `planar`, `{"iterations": 1}` for `unsubdivide` | lod |
 | `lod.preserve_uv_seams` | boolean | `planar` only (needed there): do not dissolve across UV seams and UV borders. Not available for the other methods; a true value is an error | lod |

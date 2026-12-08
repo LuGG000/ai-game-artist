@@ -74,7 +74,7 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `blend_shapes` | integer | Blend shapes summed over the skinned meshes | unity |
 | `colliders` | integer | Collider components | unity |
 | `collider_types` | list of strings | Distinct collider component type names, sorted | unity |
-| `lod_levels` | integer | LOD levels. Unity: of the LODGroup, 0 without one. Blender: the `_LOD<n>` children of the asset root, LOD0 included | blender, unity |
+| `lod_levels` | integer | LOD levels. Unity: of the LODGroup, 0 without one. Blender: the children of the asset root that carry the level property `gameart_lod_level`, level 0 included | blender, unity |
 | `lod_triangles` | list of integers | Triangles of every LOD level, LOD0 first | blender |
 | `lod_ratios` | list of numbers | Triangles of every LOD level as a share of those of LOD0, LOD0 first | blender |
 | `meshes_readable` | integer | Meshes with read/write enabled | unity |

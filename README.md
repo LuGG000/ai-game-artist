@@ -115,6 +115,12 @@ measure.measure_object(bpy.data.objects["SM_Crate_01"])
 the Blender source (`docs/export.md`). `lod`, `collision`, `pivot`, `apply-transforms` and `sockets` build LOD
 levels, collision meshes, pivots and sockets that travel with the asset (`docs/lod-collision.md`).
 
+## Game engines
+
+The toolkit is not tied to one engine: everything up to the exported file works for any engine, and the names of LOD
+levels and collision meshes are settings. The in-engine tools exist for Unity only; for Godot and Unreal there are
+example profiles from the engines' documentation, not tested inside an engine. See `docs/engines.md`.
+
 ## Pictures and references
 
 `run.py -- diagnose` renders pictures that show defects (flipped faces, UV stretch, texel density, seams) and

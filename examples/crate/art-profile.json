@@ -46,6 +46,7 @@
           "device": "GPU"
         },
         "lod": {
+          "name": "{name}_LOD{index}",
           "method": "collapse",
           "levels": [{ "ratio": 0.5 }, { "ratio": 0.25 }]
         },
