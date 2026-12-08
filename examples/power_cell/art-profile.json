@@ -1,0 +1,92 @@
+{
+  "$schema": "../../schema/art-profile.schema.json",
+  "name": "example-clean-toy-scifi",
+  "description": "Example only: rules and settings chosen for the power cell of this folder; the look is described in the style guide. No game inherits from this file.",
+  "documents": {
+    "style_guide": "style-guide.md"
+  },
+  "classes": {
+    "prop": {
+      "match": "SM_*",
+      "rules": {
+        "name": { "pattern": "SM_[A-Z][A-Za-z0-9]*_[0-9]{2}" },
+        "triangles": { "max": 7000, "note": "Highest level of detail." },
+        "vertex_valence_max": { "max": 6, "note": "No fan caps." },
+        "collision_triangles": { "max": 255, "note": "Unity's limit for a convex Mesh Collider." },
+        "materials": { "max": 1, "note": "After baking." },
+        "ngons": { "max": 0 },
+        "non_manifold_edges": { "max": 0 },
+        "inconsistent_normals": { "max": 0 },
+        "pivot_to_lowest_point": { "min": -0.001, "max": 0.001 },
+        "uv_overlapping_faces": { "max": 0 },
+        "uv_out_of_bounds_faces": { "max": 0 },
+        "uv_island_min_width_pixels": { "min": 6 },
+        "uv_coverage": { "min": 0.35, "severity": "warn", "note": "Use the texture." },
+        "texture_max_size": { "max": 1024 },
+        "textures_non_power_of_two": { "max": 0 },
+        "validator_errors": { "max": 0 },
+        "missing_materials": { "max": 0 },
+        "export_triangles_delta": { "equals": 0 },
+        "export_materials_delta": { "equals": 0 },
+        "export_bounds_max_delta": { "max": 0.0001 },
+        "sizes_equal": { "equals": true },
+        "base_color_luminance_srgb_p05": { "min": 12, "note": "No pure black." },
+        "base_color_luminance_srgb_p95": { "max": 245, "note": "No blown-out white." },
+        "roughness_p50": { "min": 0.25, "max": 0.5, "note": "Style: clean, slightly glossy paint." },
+        "metallic_mid_fraction": { "max": 0.02 }
+      },
+      "settings": {
+        "uv": {
+          "seams": { "from_sharp": false, "from_material_borders": true, "clear": false },
+          "unwrap": { "method": "angle_based" },
+          "texel_density": 480,
+          "texture_size": 1024,
+          "padding_pixels": 8,
+          "pack": { "rotate": true }
+        },
+        "bake": {
+          "size": 1024,
+          "samples": 48,
+          "margin_pixels": 16,
+          "maps": ["base_color", "normal", "roughness", "metallic", "ao", "emission", "coverage"],
+          "packing": { "ORM": ["ao", "roughness", "metallic"] },
+          "fill": { "base_color": [0.8, 0.8, 0.8], "normal": [0.5, 0.5, 1.0], "ao": [1.0, 1.0, 1.0], "roughness": 0.4 },
+          "image_format": "PNG",
+          "device": "GPU"
+        },
+        "textures": { "metallic": { "mid_low": 0.1, "mid_high": 0.9 } },
+        "lod": { "name": "{name}_LOD{index}", "method": "collapse", "levels": [{ "ratio": 0.5 }, { "ratio": 0.25 }] },
+        "collision": { "kind": "decimated_hull", "max_triangles": 64, "name": "{name}_COL" },
+        "review": {
+          "checklist": {
+            "silhouette": "Is the silhouette one clear, chunky shape?",
+            "corners": "Is every corner round and no part thin?",
+            "colours": "Is off-white dominant, navy second, orange small, and blue only on lights?",
+            "surface": "Is every surface clean, without noise or dirt?",
+            "fits": "Next to a reference picture: would the object look at home in that scene?"
+          },
+          "stages": ["blender", "engine"],
+          "sources": ["blender", "gltf", "unity"]
+        },
+        "export": {
+          "format": "GLB",
+          "apply_modifiers": true,
+          "tangents": true,
+          "y_up": true,
+          "triangulate": true,
+          "vertex_colors": false,
+          "image_format": "AUTO",
+          "file_name": "{name}.glb",
+          "directory": ".",
+          "exclude_collections": ["Reference"],
+          "selection": "object_and_children"
+        }
+      }
+    },
+    "prop_file": { "extends": "prop", "rules": { "triangles": { "max": 13000 } } },
+    "prop_engine": {
+      "extends": "prop",
+      "rules": { "triangles": { "max": 13000 }, "lod_levels": { "equals": 3 }, "colliders": { "min": 1 } }
+    }
+  }
+}

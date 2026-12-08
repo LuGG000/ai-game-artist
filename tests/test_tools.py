@@ -66,9 +66,11 @@ def test_the_listing_names_every_command_and_skill(machine, capsys):
     _, output = run(capsys, "tools", "--init", "--blender", sys.executable)
     listing = json.loads(output.out)
 
-    assert {"evaluate", "settings", "gltf-measure", "review-sheet", "job", "tools", "blender-start"} == set(
-        listing["commands"]["python -m gameart"]
-    )
+    expected = {
+        "evaluate", "settings", "gltf-measure", "review-sheet", "critique", "signoff", "job", "tools",
+        "blender-start",
+    }
+    assert expected == set(listing["commands"]["python -m gameart"])
     assert all(listing["commands"]["python -m gameart"].values())
     assert {"measure", "uv", "bake", "export", "retopo", "rig-check"} <= set(listing["commands"]["blender run.py"])
     assert sorted(listing["skills"]) == sorted(path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md"))

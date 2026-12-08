@@ -140,6 +140,7 @@ def test_a_profile_that_cannot_be_applied_is_an_error(profile, kwargs):
 def test_example_profiles_follow_the_schema():
     schema = json.loads((ROOT / "schema" / "art-profile.schema.json").read_text(encoding="utf-8"))
     examples = sorted((ROOT / "profiles" / "examples").glob("*.json"))
+    examples += sorted(ROOT.glob("examples/*/art-profile.json"))
 
     assert examples
     for example in examples:

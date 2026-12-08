@@ -13,17 +13,23 @@ measurements and pictures, and bring them into the game engine.
 2. Load the game's rules with the `studio-rules` skill. Budgets, naming, texture sizes and style come from the
    game's art profile and its documents, or from the person who gave you the task. The toolkit has none of its
    own. If a rule you need is missing, ask instead of assuming one; never assume a style such as low poly.
+   Without a style guide, write one from references with the `style-guide` skill before you model.
 3. Pick the steps the task needs. `asset-loop` describes the whole way from a model to a checked asset in the
    engine; a task may need only part of it.
 4. After every step that changes the asset, measure it or look at a picture of it before you go on. Fix a
    defect in the step that caused it and run the later steps again.
-5. Long work such as baking runs as a detached job, not through the Blender MCP socket.
+5. Your first version is a draft. Before you call an asset finished, run critique rounds with the
+   `critique-asset` skill: answer the game's review checklist from pictures, in Blender and in the engine, and
+   fix what fails. Finished means `python -m gameart signoff` exits with 0.
+6. Keep the model and the loop as scripts next to the profile, so a correction is one run.
+7. Long work such as baking runs as a detached job, not through the Blender MCP socket.
 
 ## What you report
 
 - What you built and where the files are.
 - The reports (Blender, exported file, engine) with what passed, what failed and what was not measured.
-- The pictures for sign-off, and what you saw in them.
+- The pictures for sign-off, what you saw in them, what the critique rounds found and what you changed.
+- The result of `signoff`, with any point a person accepted.
 - What you did not do or could not check. Do not call something verified that you did not run.
 
 ## Limits

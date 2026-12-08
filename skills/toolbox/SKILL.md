@@ -57,6 +57,9 @@ MCP servers in a running session.
 |---|---|
 | A whole asset, from model to engine | `asset-loop` |
 | Rules, budgets, style of the game at hand | `studio-rules`, `create-art-profile` |
+| Write the game's style guide and review checklist | `style-guide` |
+| Model a hard-surface object cleanly | `model-shapes` |
+| Critique an asset from pictures, sign it off | `critique-asset` |
 | Check a mesh with numbers | `validate-asset` |
 | See defects in pictures, compare with a reference | `diagnose-asset-pictures` |
 | Low-poly from a dense mesh | `retopology` |
@@ -78,5 +81,7 @@ MCP servers in a running session.
   says anything, ask; do not assume a style such as low poly.
 - Engines: the tools up to the exported and verified file work for any engine. Commands inside an engine exist
   for Unity only.
+- An asset is finished when `python -m gameart signoff` exits with 0: every source has a passed report and the
+  game's review checklist is answered from pictures for every stage (`critique-asset`).
 - What the tools cannot do: sculpt organic shapes by brush, paint textures by hand, author animation clips,
   judge how an asset looks. Say so instead of improvising when a task needs one of these.

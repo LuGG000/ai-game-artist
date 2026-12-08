@@ -8,7 +8,8 @@ description: Runs a 3D game asset through the whole loop of this toolkit, from a
 Build, measure, fix, repeat. Numbers and pictures decide, not impressions. Every budget and every setting comes
 from the game's art profile (`docs/profiles.md`, `docs/settings.md`); if the game has none yet, use the
 `create-art-profile` skill first. Never fall back to numbers from an example profile. Load the game's rules and
-documents with the `studio-rules` skill before the first step.
+documents with the `studio-rules` skill before the first step. If the game has no style guide, write one with the
+`style-guide` skill before modelling: an asset built without a stated look comes out generic.
 
 `BLENDER` is the Blender executable, `RUN` is `gameart/blender/run.py` of this toolkit, `P` the game's profile.
 Headless commands look like:
@@ -24,11 +25,14 @@ and the settings key).
 ## Steps
 
 1. **Model** in the live Blender through the Blender MCP, or with a script. Name the object as the profile's class
-   pattern asks. Save the file.
+   pattern asks. Save the file. Keep the model as a script so it can be rebuilt after a correction; for
+   hard-surface parts use the building blocks of the `model-shapes` skill.
 2. **Measure and look**, then fix until the report passes:
    - `measure --object NAME --profile P` (topology, normals, scale, pivot, materials, UVs).
    - `diagnose --object NAME --mode face_orientation,wireframe --output-dir DIR` and look at the pictures.
    - With reference images: `reference-setup`, then `reference-compare` for the silhouette overlap.
+   - **Critique round** on the model before the UVs (`critique-asset` skill): answer the game's review
+     checklist from pictures and fix what fails. Corrections are cheapest here.
 3. **UVs**: `uv --object NAME --steps seams,unwrap,density,pack[,lightmap] --profile P --save uv.blend`. Check
    `fits_unit_square` in the result; if it is false the texel density and texture size of the profile do not fit
    this asset, which is a decision for the user, not something to shrink silently. Look at
@@ -50,9 +54,16 @@ and the settings key).
    `--static`), then `unity command art measure --asset <prefab> --output m.json` and
    `python -m gameart evaluate --measurements m.json --profile P`. Check `unity command console status` for
    errors (`import-3d-asset` and `validate-asset` skills).
-9. **Pictures for sign-off**: with Unity, `unity command art review --asset <prefab> --output-dir DIR`, then
-   `python -m gameart review-sheet --title NAME --output review.html --group "Blender=..." --group "Unity=..." --report <report.json>`.
-   Look at the pictures yourself first. The final judgement of how the asset looks belongs to a person.
+9. **Pictures and critique in the engine**: with Unity, `unity command art review --asset <prefab> --output-dir DIR`,
+   then a critique round on those pictures (`critique-asset` skill). Colours, emission and shading differ from
+   Blender; fix in the step that caused it and run the loop again.
+10. **Sign-off**: `python -m gameart signoff --profile P --asset NAME --critique critique.json --report ...` with the
+    final report of every source. Only exit code 0 is "finished". Then
+    `python -m gameart review-sheet --title NAME --output review.html --group "Reference=..." --group "Blender=..." --group "Unity=..." --report <report.json>`
+    for the person who has the final judgement of how the asset looks.
+
+Put steps 3 to 9 into one script per asset (`examples/power_cell/run_loop.sh` is one): a correction then costs
+one run, and the asset can be rebuilt from its model script and the profile.
 
 ## Other kinds of assets
 
@@ -73,3 +84,5 @@ and the settings key).
 - Keep every intermediate file of a run in one folder so a failed step can be repeated from the file before it.
 
 `examples/crate/art-profile.json` and `tests/test_asset_loop.py` show the headless steps 2 to 7 on a test crate.
+`examples/power_cell/` shows a whole asset built to a style guide: model script, profile with review settings,
+style guide and loop script.

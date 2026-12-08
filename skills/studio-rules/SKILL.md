@@ -16,7 +16,8 @@ written down by the game, in two places:
 ## Steps
 
 1. Find the profile. If the game has none, stop and use the `create-art-profile` skill; do not work from an
-   example profile or from habits.
+   example profile or from habits. If the profile names no style guide, write one with the `style-guide` skill
+   before modelling.
 2. Print what applies to the asset at hand:
 
    ```
