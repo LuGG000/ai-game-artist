@@ -234,3 +234,22 @@ def test_documents_are_resolved_next_to_the_file_that_names_them(tmp_path):
         "naming": str(studio / "naming.md"),
         "style_guide": str(tmp_path / "art" / "style.md"),
     }
+
+
+def test_reports_of_several_sources_combine_to_one_verdict_per_rule():
+    rules = {"triangles": {"max": 500}, "ngons": {"max": 0}, "colliders": {"min": 1}, "materials": {"max": 1}}
+    profile = profile_with(rules)
+    blender = profiles.build_report("SM_Crate_01", "blender", {"triangles": 400, "ngons": 0}, profile)
+    engine = profiles.build_report("SM_Crate_01", "unity", {"triangles": 780, "colliders": 1}, profile)
+
+    combined = {rule["id"]: rule for rule in profiles.combine_reports([blender, engine])}
+
+    assert [rule["id"] for rule in profiles.combine_reports([blender, engine])] == list(rules)
+    assert combined["triangles"]["status"] == "fail"  # one source that fails is enough
+    assert [result["source"] for result in combined["triangles"]["measured"]] == ["blender", "unity"]
+    assert combined["ngons"]["status"] == "pass"
+    assert combined["ngons"]["measured"][0] == {
+        "source": "blender", "class": "prop", "value": 0, "constraint": {"max": 0}, "status": "pass",
+    }
+    assert combined["colliders"]["status"] == "pass"
+    assert combined["materials"] == {"id": "materials", "severity": "error", "measured": [], "status": "not_measured"}

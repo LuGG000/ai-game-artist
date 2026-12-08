@@ -1,9 +1,10 @@
 """Critique rounds and the sign-off check: an asset is finished when the evidence for it is on file.
 
 `critique` adds a round to an asset's critique file: the pictures that were looked at and one point per question
-of the game's checklist, for the artist to answer. `signoff` passes only when every source the game asks for has a
-passed report and the last critique round of every stage answers every question with "pass" (or "accepted" by a
-person). It checks that the critique took place and can be read, not that it was right.
+of the game's checklist, for the artist to answer. `signoff` passes only when every source the game asks for has
+a passed report, every rule was measured by at least one of the reports, and the last critique round of every
+stage answers every question with "pass" (or "accepted" by a person). It checks that the critique took place and
+can be read, not that it was right.
 
 The checklist, the stages and the sources are settings of the game's art profile (`review.*`, docs/review.md).
 Standard library only.
@@ -127,13 +128,16 @@ def check(asset, profile, critique, reports, class_name=None, target=None):
         _stage_result(stage, [entry for entry in critique["rounds"] if entry.get("stage") == stage], checklist)
         for stage in stages
     ]
+    unmeasured = [rule["id"] for rule in profiles.combine_reports(own) if rule["status"] == "not_measured"]
     problems = [problem for result in source_results + stage_results for problem in result["problems"]]
+    problems += [f"Rule '{rule}' was measured by none of the reports" for rule in unmeasured]
     return {
         "asset": asset,
         "profile": profile.get("name"),
         "class": class_name,
         "sources": source_results,
         "stages": stage_results,
+        "unmeasured_rules": unmeasured,
         "accepted": sorted({point for result in stage_results for point in result["accepted"]}),
         "problems": problems,
         "signed_off": not problems,

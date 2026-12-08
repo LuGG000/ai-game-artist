@@ -5,6 +5,13 @@ import mimetypes
 from html import escape
 from pathlib import Path
 
+from gameart import profile as profiles
+
+# What a reader sees instead of the words of a report, which read like something went wrong.
+IF_BROKEN = {"error": "fails the asset", "warn": "warning only"}
+NOT_MEASURED_HERE = "not measured by this source"
+NOT_MEASURED_ANYWHERE = "NOT MEASURED by any source"
+
 STYLE = """
 :root { color-scheme: light dark; --bg: #ffffff; --fg: #1b1b1b; --muted: #5c5c5c; --line: #c9c9c9;
   --fail-bg: #fde4e4; --fail-fg: #8a1111; --warn-bg: #fff1d6; --warn-fg: #6b4300; }
@@ -25,6 +32,7 @@ table { border-collapse: collapse; width: 100%; }
 th, td { border: 1px solid var(--line); padding: 0.3rem 0.6rem; text-align: left; vertical-align: top; }
 tr.fail-error { background: var(--fail-bg); color: var(--fail-fg); font-weight: 600; }
 tr.fail-warn { background: var(--warn-bg); color: var(--warn-fg); font-weight: 600; }
+p.note { color: var(--muted); font-size: 0.9rem; margin: 0.3rem 0; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 1rem; margin: 0; }
 dt { color: var(--muted); }
 dd { margin: 0; }
@@ -53,7 +61,11 @@ def load_reports(paths):
 def build_review_sheet(title, groups, output, reports=()):
     """Write the sheet. groups maps a label to image paths; reports are reports from gameart.profile."""
     columns = "".join(_group(label, images) for label, images in groups.items())
-    sections = [f'<div class="groups">{columns}</div>', *(_report(report) for report in reports)]
+    by_asset = {}
+    for report in reports:
+        by_asset.setdefault(report["asset"], []).append(report)
+    overviews = [_overview(asset, own) for asset, own in by_asset.items() if len(own) > 1]
+    sections = [f'<div class="groups">{columns}</div>', *overviews, *(_report(report) for report in reports)]
     page = (
         '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
@@ -82,6 +94,33 @@ def _figure(image):
     )
 
 
+def _constraint(constraint):
+    return ", ".join(f"{key} {json.dumps(bound)}" for key, bound in constraint.items())
+
+
+def _overview(asset, reports):
+    """Every rule of an asset once, judged by the sources that measured it."""
+    rows = []
+    for rule in profiles.combine_reports(reports):
+        measured = list(dict.fromkeys(
+            f'{result["source"]}: {json.dumps(result["value"])} ({_constraint(result["constraint"])})'
+            for result in rule["measured"]
+        ))
+        failed = rule["status"] != "pass"
+        css_class = f' class="fail-{rule["severity"]}"' if failed else ""
+        result = {"pass": "pass", "fail": "FAIL", "not_measured": NOT_MEASURED_ANYWHERE}[rule["status"]]
+        cells = (rule["id"], result, "; ".join(measured) or "-", IF_BROKEN[rule["severity"]])
+        rows.append(f"<tr{css_class}>" + "".join(f"<td>{escape(cell)}</td>" for cell in cells) + "</tr>\n")
+    sources = ", ".join(dict.fromkeys(str(report["source"] or "no source") for report in reports))
+    return (
+        f"<section>\n<h2>{escape(asset)} | every rule, all sources</h2>\n"
+        f'<p class="note">Each rule once, judged by the sources that measured it ({escape(sources)}). '
+        "The tables below show the same rules per source.</p>\n"
+        '<div class="table-wrap"><table>\n<thead><tr><th>Rule</th><th>Result</th><th>Measured by</th>'
+        f"<th>If broken</th></tr></thead>\n<tbody>\n{''.join(rows)}</tbody>\n</table></div>\n</section>\n"
+    )
+
+
 def _report(report):
     summary = [
         ("Asset", report["asset"]),
@@ -91,15 +130,17 @@ def _report(report):
         ("Target", report["target"] or "none"),
         ("Errors", report["errors"]),
         ("Warnings", report["warnings"]),
-        ("Not measured", report["not_measured"]),
+        ("Not measured by this source", report["not_measured"]),
     ]
     items = "".join(f"<dt>{escape(name)}</dt><dd>{escape(str(value))}</dd>" for name, value in summary)
     rows = "".join(_rule_row(rule) for rule in report["rules"])
     heading = f'{report["asset"]} | {report["source"] or "no source"} | {report["class"] or "no class"}'
     return (
         f"<section>\n<h2>{escape(heading)}</h2>\n<dl>{items}</dl>\n"
-        '<div class="table-wrap"><table>\n<thead><tr><th>Id</th><th>Value</th><th>Constraint</th>'
-        f"<th>Severity</th><th>Status</th></tr></thead>\n<tbody>\n{rows}</tbody>\n</table></div>\n</section>\n"
+        '<p class="note">A source measures only part of the rules; a rule it cannot measure is judged by '
+        "another source.</p>\n"
+        '<div class="table-wrap"><table>\n<thead><tr><th>Rule</th><th>Value</th><th>Constraint</th>'
+        f"<th>If broken</th><th>Status</th></tr></thead>\n<tbody>\n{rows}</tbody>\n</table></div>\n</section>\n"
     )
 
 
@@ -107,6 +148,6 @@ def _rule_row(rule):
     failed = rule["status"] == "fail"
     css_class = f' class="fail-{"error" if rule["severity"] == "error" else "warn"}"' if failed else ""
     value = json.dumps(rule["value"]) if "value" in rule else "-"
-    constraint = ", ".join(f"{key} {json.dumps(bound)}" for key, bound in rule["constraint"].items())
-    cells = (rule["id"], value, constraint, rule["severity"], rule["status"].upper() if failed else rule["status"])
+    status = {"pass": "pass", "fail": "FAIL", "not_measured": NOT_MEASURED_HERE}[rule["status"]]
+    cells = (rule["id"], value, _constraint(rule["constraint"]), IF_BROKEN[rule["severity"]], status)
     return f"<tr{css_class}>" + "".join(f"<td>{escape(cell)}</td>" for cell in cells) + "</tr>\n"

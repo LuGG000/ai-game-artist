@@ -224,3 +224,34 @@ def build_report(asset, source, measurements, profile=None, class_name=None, tar
     )
     report["passed"] = report["errors"] == 0
     return report
+
+
+def combine_reports(reports):
+    """One verdict per rule over the reports of one asset, in the order the rules first appear.
+
+    Every report lists every rule of its class, but each source measures only part of them: Blender sees n-gons,
+    the engine sees colliders. A rule is judged by the reports that measured it. `status` is "fail" when one of
+    them failed, "pass" when at least one measured it and none failed, and "not_measured" when none did.
+    """
+    combined = {}
+    for report in reports:
+        for rule in report["rules"]:
+            entry = combined.setdefault(
+                rule["id"], {"id": rule["id"], "severity": rule["severity"], "measured": []}
+            )
+            if rule["severity"] == "error":
+                entry["severity"] = "error"
+            if rule["status"] != "not_measured":
+                entry["measured"].append(
+                    {
+                        "source": report.get("source"),
+                        "class": report.get("class"),
+                        "value": rule.get("value"),
+                        "constraint": rule["constraint"],
+                        "status": rule["status"],
+                    }
+                )
+    for entry in combined.values():
+        failed = any(result["status"] == "fail" for result in entry["measured"])
+        entry["status"] = "fail" if failed else "pass" if entry["measured"] else "not_measured"
+    return list(combined.values())

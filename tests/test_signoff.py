@@ -64,6 +64,25 @@ def test_a_missing_failed_or_unjudged_report_blocks_the_sign_off(tmp_path, repor
     assert any(expected in problem for problem in document["problems"])
 
 
+def test_a_rule_that_no_report_measured_blocks_the_sign_off(tmp_path):
+    def with_rules(source, **status):
+        rules = [
+            {"id": rule, "constraint": {"max": 0}, "severity": "error", "status": state}
+            for rule, state in status.items()
+        ]
+        return {**report(source), "rules": rules}
+
+    rounds = critique(answered(tmp_path, "blender"), answered(tmp_path, "engine"))
+    blender = with_rules("blender", ngons="pass", colliders="not_measured", validator_errors="not_measured")
+    gltf = with_rules("gltf", ngons="not_measured", colliders="not_measured", validator_errors="pass")
+
+    document = signoff.check(ASSET, profile(), rounds, [blender, gltf])
+
+    assert document["signed_off"] is False
+    assert document["unmeasured_rules"] == ["colliders"]
+    assert document["problems"] == ["Rule 'colliders' was measured by none of the reports"]
+
+
 def test_a_stage_without_a_round_blocks_the_sign_off(tmp_path):
     rounds = critique(answered(tmp_path, "blender"))
 
