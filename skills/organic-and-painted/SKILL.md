@@ -48,8 +48,10 @@ base colour texture. The functions are yours; the look comes from the game's sty
   other's rays: bake them from separate high objects, and keep a small distance between them.
 - Ambient occlusion baked from parts that touch gives black texels in the contact; leave the map out or keep the
   parts apart, and say which you did.
-- `lod` with method `collapse` moves UVs: a painted pattern can break on the lower levels. Look at every level
-  (`look --object <level>`), and report a break instead of hiding it.
+- `lod` with method `collapse` moves UVs: a painted pattern breaks on the lower levels. Method `meshopt` keeps
+  the UV seams in place (`docs/lod-collision.md`); when the profile names `collapse` for a painted asset, tell
+  the user. Whatever the method, look at every level (`look --object <level>`), read
+  `lod_base_color_error_mean`, and report a break instead of hiding it.
 - A palette check (`palette`) says little for painted colours; judge them from pictures.
 - This replaces a brush for structure and colour that can be described. A face, a character's likeness or a
   specific painted motif still needs a person or a reference texture; say so when a task needs one.

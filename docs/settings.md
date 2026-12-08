@@ -66,11 +66,12 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `export.animations` | boolean | Skinned assets: export the actions of the armature as glTF animations | export |
 | `export.rest_position` | boolean | Skinned assets: write the skeleton in rest pose instead of the current pose; the verification measures the rest pose too | export |
 | `lod.name` | string | Name pattern of the levels; `{name}` is the name of the asset root, `{index}` the level (0 for the original mesh); it must contain `{index}`. The pattern is the convention of the engine or its importer, e.g. `{name}_LOD{index}`, which Unity's `art import --lod-screen-heights` expects | lod (`--name-pattern`) |
-| `lod.method` | `collapse`, `planar`, `unsubdivide` | How the levels are made: edge collapse, dissolving flat faces, undoing subdivision | lod |
-| `lod.levels` | list of objects | One entry per level after LOD0: `{"ratio": 0.5}` or `{"triangles": 400}` for `collapse`, `{"angle": 5}` degrees for `planar`, `{"iterations": 1}` for `unsubdivide` | lod |
-| `lod.preserve_uv_seams` | boolean | `planar` only (needed there): do not dissolve across UV seams and UV borders. Not available for the other methods; a true value is an error | lod |
-| `lod.preserve_sharp` | boolean | `planar` only (needed there): do not dissolve across sharp edges. A true value is an error for the other methods | lod |
-| `lod.preserve_boundaries` | boolean | `planar` only (needed there): keep the open borders of the mesh. A true value is an error for the other methods | lod |
+| `lod.method` | `collapse`, `planar`, `unsubdivide`, `meshopt` | How the levels are made: edge collapse, dissolving flat faces, undoing subdivision, or gltfpack's simplifier, which keeps UV seams in place (for textures with a pattern) | lod |
+| `lod.levels` | list of objects | One entry per level after LOD0: `{"ratio": 0.5}` or `{"triangles": 400}` for `collapse` and `meshopt`, `{"angle": 5}` degrees for `planar`, `{"iterations": 1}` for `unsubdivide` | lod |
+| `lod.preserve_uv_seams` | boolean | `planar` (needed): do not dissolve across UV seams and UV borders. `meshopt` (needed, equal to `lod.preserve_sharp`): collapse seams and hard edges only along themselves; false also collapses across them. Not available for `collapse` and `unsubdivide`; a true value is an error | lod |
+| `lod.preserve_sharp` | boolean | `planar` (needed): do not dissolve across sharp edges. `meshopt` (needed): the same switch as `lod.preserve_uv_seams`. A true value is an error for `collapse` and `unsubdivide` | lod |
+| `lod.preserve_boundaries` | boolean | `planar` (needed): keep the open borders of the mesh. `meshopt` (needed): every vertex of an open border stays. A true value is an error for `collapse` and `unsubdivide` | lod |
+| `lod.error_limit` | number above 0, at most 1 | `meshopt` only (needed there): the largest error a level may have, as a share of the size of the mesh. The simplifier stops there, so a level can keep more triangles than requested | lod (`--error-limit`) |
 | `collision.kind` | `box`, `convex_hull`, `decimated_hull` | Kind of collision mesh | collision |
 | `collision.name` | string | Name pattern of the collision object; `{name}` is the name of the asset root, e.g. `{name}_COL` or `UCX_{name}_00` | collision |
 | `collision.max_triangles` | integer | Triangle limit of a `decimated_hull`, at least 4; needed for that kind only | collision |
