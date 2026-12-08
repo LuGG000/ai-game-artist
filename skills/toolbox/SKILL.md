@@ -60,6 +60,7 @@ MCP servers in a running session.
 | Write the game's style guide and review checklist | `style-guide` |
 | Model a hard-surface object cleanly | `model-shapes` |
 | Critique an asset from pictures, sign it off | `critique-asset` |
+| Measure the colour shares of the visible surface against the game's palette | `run.py palette`, `docs/palette.md` |
 | Check a mesh with numbers | `validate-asset` |
 | See defects in pictures, compare with a reference | `diagnose-asset-pictures` |
 | Low-poly from a dense mesh | `retopology` |

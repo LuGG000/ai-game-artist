@@ -34,7 +34,8 @@ written down by the game, in two places:
 
 - A rule that can be measured belongs in the profile as a rule on a measurement id (`docs/measurements.md`), so
   the tools check it: triangle and material counts, texture sizes, texel density, naming patterns, pivot, UV
-  overlap, LOD and collision tightness, export consistency.
+  overlap, LOD and collision tightness, export consistency, and for a look of flat colours the share of each
+  palette colour on the visible surface (`docs/palette.md`).
 - A value a tool needs in order to act belongs in the profile's settings (`docs/settings.md`): texel density,
   padding, bake maps and sizes, export options, LOD levels, collision naming.
 - Everything else belongs in a document: silhouette and shape language, colour palette, material look, wear and

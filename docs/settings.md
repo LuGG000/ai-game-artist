@@ -122,6 +122,9 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `bake.fill` | object | Map id to the value (number, or 3 or 4 numbers) of texels no island covers | `bake`, optional |
 | `bake.uv_layer` | string | UV layer to bake onto; default the active one | `bake`, optional |
 | `tile.size_metres` | number, metres | World size one repeat of a tiling texture covers; the tile plane of `tile-bake` is this big. `tile-bake` also reads `bake.size`, `bake.samples`, `bake.maps`, `bake.image_format`, `bake.device`, `bake.packing`, `bake.fill` | `tile-bake` (`--tile-size-metres`) |
+| `style.palette` | object | Name (lower snake case) to colour, `"#rrggbb"` or 3 sRGB values of 0..255: the colours of the game's style guide. `docs/palette.md` | `palette` (`--palette`) |
+| `style.palette_tolerance` | number | Largest sRGB distance at which a base colour counts as a palette colour | `palette` (`--tolerance`) |
+| `style.palette_views` | list of strings | The views the surface is judged from: `front`, `back`, `left`, `right`, `top`, `three_quarter` | `palette` (`--views`) |
 | `review.checklist` | object | Short id to one question a picture answers with yes or no; the questions of the game's style guide. `docs/review.md` | `critique`, `signoff` |
 | `review.stages` | list of strings | Where pictures are looked at, e.g. `blender`, `engine`; every stage needs a critique round | `critique`, `signoff` |
 | `review.sources` | list of strings | The `source` of the reports that must have passed, e.g. `blender`, `gltf`, `unity` | `signoff` |

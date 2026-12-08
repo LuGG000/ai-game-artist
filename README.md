@@ -96,6 +96,16 @@ python -m gameart signoff --profile art-profile.json --asset SM_Crate_01 --criti
 (`review.checklist` in the profile). `signoff` exits with 0 only when every source the game asks for has a passed
 report and the last round of every stage answers every question. See `docs/review.md`.
 
+## Palette shares
+
+```
+blender --background --factory-startup asset.blend --python gameart/blender/run.py -- palette --object SM_Crate_01 --profile art-profile.json
+```
+
+Measures the share of each colour of the game's palette (`style.palette`) on the surface that the chosen views
+see, from the base colour and without lighting, so that "the accent colour is about a tenth" becomes a rule on
+`palette_share_<name>`. See `docs/palette.md`.
+
 ## Review sheet
 
 ```

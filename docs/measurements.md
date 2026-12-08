@@ -153,6 +153,10 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `z_min`, `z_mean`, `length_error_max`, `length_error_mean`, `negative_z_fraction`, `flat_fraction`, `red_mean`, `green_mean`, `strength_p95` | number | Tangent-space normal map: the decoded Z, the deviation of the vector length from 1, texels that point into the surface or are flat, the stored red and green means, the angle from flat in degrees at the 95th percentile | blender |
 | `sizes_equal`, `size_ratio_max` | boolean, number | Combined document of one asset: all maps have the same size; largest ratio of the widths or of the heights between two maps | blender |
 | `<role>_<id>` | | In the combined document of `texture-check --asset`, every id above with the role of its map in front: `base_color_luminance_srgb_p05`, `normal_green_mean`, `ao_dark_fraction`. A packed image gives `orm_width` for the file and `ao_mean` for each channel | blender |
+| `palette_share_<name>` | number | Share, 0..1, of the surface the views of `style.palette_views` see that has the palette colour `<name>` of `style.palette` as its base colour, within `style.palette_tolerance`. `docs/palette.md` | blender |
+| `palette_unmatched_share` | number | Share of that surface whose base colour is no palette colour | blender |
+| `palette_unmatched_colors` | list of strings | The most common colours outside the palette as `#rrggbb`, most common first, at most 5; colours within a step of 16 per channel form one group, named by its mean | blender |
+| `palette_visible_samples` | integer | Surface points, out of 40000, that at least one view sees | blender |
 | `retopo_max_distance` | number | Largest distance in metres between a retopology result and its source: vertices and face centres of the result against the source surface, vertices of the source against the result surface. `docs/retopo.md` | blender |
 | `retopo_mean_distance` | number | Mean of the mean distances of those two sample sets, in metres | blender |
 | `retopo_volume_ratio` | number | Volume of the retopology result over the volume of its source; absent unless both are closed | blender |

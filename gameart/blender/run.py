@@ -14,6 +14,7 @@ Each command lives in the module that implements it; `run.py -- <command> --help
     kit-snap           Snap kit pieces and their border vertices to the grid (kit.py)
     lod                Build LOD levels below the asset root and measure them (lod.py)
     measure            Measure objects and optionally judge them against an art profile (measure.py)
+    palette            Measure the shares of the palette colours on the visible surface of an asset (palette.py)
     pivot              Move the origin of an object without moving its geometry (pivot.py)
     reference-compare  Measure the silhouette of an object against a reference image (reference.py)
     reference-setup    Place reference images in the orthographic views (reference.py)
@@ -51,6 +52,7 @@ from gameart.blender import export  # noqa: E402
 from gameart.blender import kit  # noqa: E402
 from gameart.blender import lod  # noqa: E402
 from gameart.blender import measure  # noqa: E402
+from gameart.blender import palette  # noqa: E402
 from gameart.blender import pivot  # noqa: E402
 from gameart.blender import reference  # noqa: E402
 from gameart.blender import retopo  # noqa: E402
@@ -68,6 +70,7 @@ COMMAND_MODULES = (
     kit,
     lod,
     measure,
+    palette,
     pivot,
     reference,
     retopo,

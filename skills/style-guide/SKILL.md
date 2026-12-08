@@ -26,7 +26,10 @@ look of its own. Do not invent one: take it from references or from the user.
    looked at, for example `["blender", "engine"]`) and `review.sources` (whose reports must pass, for example
    `["blender", "gltf", "unity"]`). The user decides these; `docs/review.md` describes them.
 6. Put what can be measured into rules instead of words (`studio-rules` skill, "What goes where"): a roughness
-   range, a luminance range, a texture size.
+   range, a texture size. Put the palette into `settings.style.palette` with `style.palette_tolerance` and
+   `style.palette_views`, and the shares the guide states into rules on `palette_share_<name>` and
+   `palette_unmatched_share`; the `palette` command then measures them on the visible surface
+   (`docs/palette.md`). It suits looks with flat colours, not detailed textures.
 7. Show the guide to the user before building on it. It is their game's look.
 
 ## Rules
