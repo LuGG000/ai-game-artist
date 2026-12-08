@@ -68,6 +68,7 @@ class _Recipe(NamedTuple):
     bake_type: str
     colorspace: str
     materials: object  # None, or a function (options) -> (slot index, original material) -> temporary material
+    margin: bool = True  # False bakes without a margin, so the image shows exactly the texels the islands cover
 
 
 class _Output(NamedTuple):
@@ -102,6 +103,10 @@ def slot_color(index):
 
 def _material_id_materials(_options):
     return lambda index, _original: _emission_material(f"gameart_id_{index}", slot_color(index))
+
+
+def _coverage_materials(_options):
+    return lambda _index, _original: _emission_material("gameart_coverage", (1.0, 1.0, 1.0))
 
 
 def _curvature_materials(_options):
@@ -165,6 +170,7 @@ RECIPES = {
     "curvature": _Recipe("EMIT", NON_COLOR, _curvature_materials),
     "thickness": _Recipe("EMIT", NON_COLOR, _thickness_materials),
     "material_id": _Recipe("EMIT", NON_COLOR, _material_id_materials),
+    "coverage": _Recipe("EMIT", NON_COLOR, _coverage_materials, margin=False),
 }
 MAP_IDS = tuple(RECIPES)
 
@@ -256,7 +262,8 @@ def _bake_map(target, sources, options, map_id):
     fill = options.fill.get(map_id)
     image = _new_image(f"{target.name}_{map_id}", options.size, recipe.colorspace, fill)
     arguments = {
-        "type": recipe.bake_type, "margin": options.margin_pixels, "margin_type": "EXTEND", "use_clear": False,
+        "type": recipe.bake_type, "margin": options.margin_pixels if recipe.margin else 0, "margin_type": "EXTEND",
+        "use_clear": False,
         "use_selected_to_active": bool(sources), "uv_layer": options.uv_layer, "normal_space": "TANGENT",
     }
     if sources:
@@ -665,6 +672,8 @@ def resolve_options(args, settings, target, sources):
 def _fill(map_id, value):
     if map_id not in MAP_IDS:
         raise ValueError(f"bake.fill names '{map_id}', which is not a map; maps are {list(MAP_IDS)}")
+    if map_id == "coverage":
+        raise ValueError("bake.fill names 'coverage', which is black where no island is; it cannot be filled")
     values = [value] if isinstance(value, (int, float)) else list(value)
     if len(values) == 1:
         values = values * 3

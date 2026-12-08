@@ -91,6 +91,7 @@ brackets. Temporary materials are copies of the source materials or new ones; th
 | `curvature` (Non-Color) | EMIT bake of the Geometry node's Pointiness. 0.5 is flat, more is convex, less is concave. Pointiness is computed per vertex, so a mesh needs vertices where the curvature should show: the faces of a plain cube are all one value (177), a plane is 128. Nothing is scaled, the values stay close to 0.5 |
 | `thickness` (Non-Color) | EMIT bake of an Ambient Occlusion shader node with Inside on (the rays go into the object) and Only Local on (only the object itself occludes). 1.0 means there is at least `bake.thickness_distance` of solid behind the point, 0.0 means the rays leave the object at once. A 1 m cube with 0.5 m gives 1.0 in the middle of a face, a 2 cm slab below 0.05 |
 | `material_id` (Non-Color) | Every material slot is replaced by a flat emission colour that depends only on the slot index: hue = index times 0.618034 (modulo 1), saturation and value 1. Slot 0 is red (255, 0, 0), slot 1 is (0, 74, 255). The result lists slot, material name and colour. The file holds these exact values; with samples above 1 the texels at the border of two slots can be a blend. In a high-to-low bake the slots are those of the high-poly objects, so two highs with the same slot index share a colour |
+| `coverage` (Non-Color) | White where a UV island covers the texel, black elsewhere, baked without the margin. It is the mask of the used texels: pass it to `texture-check --mask-image` so that the statistics of a map leave out the margin and the fill value |
 
 Denoising is off during the bake so that it does not smear normals and ids; Cycles' pixel filter is Blender's.
 
@@ -112,7 +113,7 @@ wired the way the glTF exporter reads it:
   and Metallic inputs,
 - `ao`: its channel into the `Occlusion` input of the `glTF Material Output` node group.
 
-Other maps (`curvature`, `thickness`, `material_id`) have no place in a glTF material; the result lists them in
+Other maps (`curvature`, `thickness`, `material_id`, `coverage`) have no place in a glTF material; the result lists them in
 `maps_not_in_material`. The images of the material stay in the `.blend` file, as external files. Without
 `--material-name` the images are removed from the file; the files on disk stay.
 

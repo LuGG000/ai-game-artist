@@ -42,7 +42,9 @@ result, and give that file to the next command. In a live Blender nothing needs 
    collision --object SM_Crate_01 --kind convex_hull --set collision.name='{name}_COL'
    ```
    `decimated_hull` also needs `--max-triangles`. Judge `collision_volume_ratio` (1 is a box, lower is tighter)
-   and `collision_max_distance` (metres) with the profile's rules; do not choose a limit yourself.
+   and `collision_max_distance` (metres) with the profile's rules; do not choose a limit yourself. Engines limit
+   convex colliders (`docs/engines.md`): compare `collision_triangles` with the limit of the game's engine and
+   say so when a hull is above it.
 4. Create the sockets as empties named by the profile's `sockets.pattern` (for example `SOCKET_Hand`), parented to
    the asset root, then check them:
    ```

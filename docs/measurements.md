@@ -23,6 +23,8 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `inconsistent_normals` | integer | Faces wound against the consistent orientation of their surface; the outward orientation for closed surfaces, the majority for open ones | blender |
 | `poles_over_5` | integer | Vertices with more than five edges | blender |
 | `poles_3` | integer | Vertices with exactly three edges whose edges all belong to exactly two faces | blender |
+| `vertex_valence_max` | integer | Most edges at one vertex; with child meshes, the largest value. The centre of a triangle fan has as many edges as the fan has triangles | blender |
+| `triangle_face_min_angle_degrees` | number | Smallest corner angle of the faces that are triangles before triangulation, so the long quads of a bevel do not count; near 0 for the sliver triangles of a fan cap. Absent without a triangle face | blender |
 | `scale_applied` | boolean | The object scale is 1 on every axis; with child meshes, for all of them | blender |
 | `rotation_applied` | boolean | The object has no rotation; with child meshes, for all of them | blender |
 | `scale_x`, `scale_y`, `scale_z` | number | Object scale on one axis; negative when mirrored | blender |

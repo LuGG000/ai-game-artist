@@ -53,6 +53,8 @@ class _Part(NamedTuple):
     """Measurements of one evaluated mesh object that can be combined with those of other objects."""
 
     counts: dict
+    valence_max: int  # most edges at one vertex
+    triangle_face_min_angle: float | None  # degrees; None without a triangle face
     custom_normals: bool
     bounds_min: np.ndarray
     bounds_max: np.ndarray
@@ -142,6 +144,7 @@ def measure_object(
         "inconsistent_normals": counts["inconsistent_normals"],
         "poles_over_5": counts["poles_over_5"],
         "poles_3": counts["poles_3"],
+        "vertex_valence_max": max(part.valence_max for part in parts),
         "scale_applied": all(applied for applied, _ in transforms),
         "rotation_applied": all(applied for _, applied in transforms),
         "scale_x": obj.scale.x,
@@ -163,6 +166,11 @@ def measure_object(
         "uv_seams": counts["uv_seams"],
     }
 
+    triangle_face_angles = [
+        part.triangle_face_min_angle for part in parts if part.triangle_face_min_angle is not None
+    ]
+    if triangle_face_angles:
+        measurements["triangle_face_min_angle_degrees"] = min(triangle_face_angles)
     if all(part.uv is not None for part in parts):
         measurements.update(_measure_uv(parts, texture_size, materials, uv_resolution, uv_max_samples))
     return {key: _plain(value) for key, value in measurements.items()}
@@ -271,6 +279,8 @@ def _measure_mesh(obj, mesh, unit_scale, lightmap_layer):
     }
     return _Part(
         counts=counts,
+        valence_max=int(valence.max()),
+        triangle_face_min_angle=_triangle_face_min_angle(points, face_size, corner_vert),
         custom_normals=mesh.has_custom_normals,
         bounds_min=points.min(axis=0),
         bounds_max=points.max(axis=0),
@@ -286,6 +296,30 @@ def _measure_mesh(obj, mesh, unit_scale, lightmap_layer):
             face_of_corner, triangle_corners, triangle_face, face_count,
         ),
     )
+
+
+def _triangle_face_min_angle(points, face_size, corner_vert):
+    """Smallest corner angle, in degrees, of the faces that are triangles; None without such a face.
+
+    Quads are left out on purpose: a long quad of a bevel is no defect, a sliver triangle of a fan cap is one.
+    """
+    first_corner = np.cumsum(face_size) - face_size
+    starts = first_corner[face_size == 3]
+    if not len(starts):
+        return None
+    corners = points[corner_vert[starts[:, None] + np.arange(3)]]
+    smallest = np.inf
+    for index in range(3):
+        to_next = corners[:, (index + 1) % 3] - corners[:, index]
+        to_previous = corners[:, (index + 2) % 3] - corners[:, index]
+        lengths = np.linalg.norm(to_next, axis=1) * np.linalg.norm(to_previous, axis=1)
+        valid = lengths > 0
+        if valid.any():
+            cosine = np.einsum("ij,ij->i", to_next[valid], to_previous[valid]) / lengths[valid]
+            smallest = min(smallest, float(np.degrees(np.arccos(np.clip(cosine, -1.0, 1.0))).min()))
+        if not valid.all():
+            smallest = 0.0
+    return smallest
 
 
 def vertex_valence(edges, edge_faces, vertex_count):

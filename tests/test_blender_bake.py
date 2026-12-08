@@ -119,6 +119,20 @@ def test_material_id_gives_each_slot_its_own_colour(scenes, tmp_path):
     assert [entry["material"] for entry in result["material_ids"]] == ["M_Slot0", "M_Slot1"]
 
 
+def test_coverage_marks_exactly_the_texels_of_the_islands(scenes, tmp_path):
+    error = bake(scenes, tmp_path, "--object", "Plane_TwoColor", *SELF_ARGS, "--maps", "coverage",
+                 "--fill", '{"coverage": [0.5, 0.5, 0.5]}', expected_exit=2)
+    assert "cannot be filled" in error
+
+    result = bake(scenes, tmp_path, "--object", "Plane_TwoColor", *SELF_ARGS, "--maps", "coverage")
+
+    path = result["images"][0]["path"]
+    assert_color(pixel(path, 0.25, 0.5), (255, 255, 255))  # inside the left island
+    assert_color(pixel(path, 0.42, 0.5), (0, 0, 0))  # 1.5 texels outside it: no margin, although one of 3 is set
+    assert_color(pixel(path, 0.5, 0.5), (0, 0, 0))
+    assert result["maps_not_in_material"] == []
+
+
 def test_curvature_and_thickness_follow_the_shape(scenes, tmp_path):
     result = bake(scenes, tmp_path, "--object", "Plane_Const", "--object", "Cube_Thick", "--object", "Slab_Thin",
                   *SELF_ARGS, "--maps", "curvature,thickness", "--thickness-distance", 0.5)
