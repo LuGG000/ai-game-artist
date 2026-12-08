@@ -69,8 +69,11 @@ def _base_colour_source(material, owner):
     return "image", stored * 255.0 if file.colorspace == "sRGB" else capture.linear_to_srgb(stored)
 
 
-def _triangles(mesh_objects):
-    """World-space triangles of evaluated meshes with, per triangle, its corner UVs and base colour source."""
+def surface_triangles(mesh_objects, colours=True):
+    """World-space triangles of evaluated meshes with, per triangle, its corner UVs and base colour source.
+
+    colours=False reads no base colour: the list of sources is empty and the meshes need no materials.
+    """
     depsgraph = bpy.context.evaluated_depsgraph_get()
     corners, uvs, source_of_triangle, sources = [], [], [], []
     for mesh_object in mesh_objects:
@@ -87,7 +90,7 @@ def _triangles(mesh_objects):
             uv = None if layer is None else capture.read_array(layer.uv, "vector", np.float64, 2)
             slots = [slot_.material for slot_ in evaluated.material_slots]
             first = len(sources)
-            for index in np.unique(slot):
+            for index in np.unique(slot) if colours else ():
                 material = slots[index] if index < len(slots) else None
                 source = _base_colour_source(material, mesh_object.name)
                 if source[0] == "image" and uv is None:
@@ -101,7 +104,7 @@ def _triangles(mesh_objects):
     return np.concatenate(corners), np.concatenate(uvs), np.concatenate(source_of_triangle), sources
 
 
-def _sample(corners, uvs, source_of_triangle, sources, count):
+def sample_surface(corners, uvs, source_of_triangle, sources, count):
     """Points spread evenly over the surface: (positions, unit normals, sRGB colours)."""
     normals = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
     area = 0.5 * np.linalg.norm(normals, axis=1)
@@ -114,10 +117,14 @@ def _sample(corners, uvs, source_of_triangle, sources, count):
     positions = np.einsum("ij,ijk->ik", weights, corners[triangle])
     coordinates = np.einsum("ij,ijk->ik", weights, uvs[triangle])
     unit = normals[triangle] / (2 * area[triangle])[:, None]
+    return positions, unit, base_colours(sources, source_of_triangle[triangle], coordinates)
 
-    colours = np.empty((count, 3))
+
+def base_colours(sources, source_of_point, coordinates):
+    """sRGB base colour of points, each given by the index of its colour source and its UV."""
+    colours = np.zeros((len(coordinates), 3))
     for index, (kind, value) in enumerate(sources):
-        chosen = source_of_triangle[triangle] == index
+        chosen = source_of_point == index
         if kind == "constant":
             colours[chosen] = value
         else:
@@ -125,15 +132,20 @@ def _sample(corners, uvs, source_of_triangle, sources, count):
             column = np.floor((coordinates[chosen, 0] % 1.0) * width).astype(int) % width
             row = np.floor((coordinates[chosen, 1] % 1.0) * height).astype(int) % height
             colours[chosen] = value[row, column]
-    return positions, unit, colours, corners
+    return colours
+
+
+def surface_tree(corners):
+    """A BVH tree of triangles given as (N, 3, 3) corners; triangle i of the tree is corners[i]."""
+    return BVHTree.FromPolygons(
+        [Vector(point) for point in corners.reshape(-1, 3)],
+        [(3 * index, 3 * index + 1, 3 * index + 2) for index in range(len(corners))],
+    )
 
 
 def _seen_weight(positions, normals, corners, views):
     """How much every point counts: the sum over the views that see it of how squarely it faces them."""
-    tree = BVHTree.FromPolygons(
-        [Vector(point) for point in corners.reshape(-1, 3)],
-        [(3 * index, 3 * index + 1, 3 * index + 2) for index in range(len(corners))],
-    )
+    tree = surface_tree(corners)
     weight = np.zeros(len(positions))
     for view in views:
         to_eye = -Vector(capture.VIEWS[view][0]).normalized()
@@ -161,8 +173,9 @@ def measure_palette(obj, palette, tolerance, views):
     if not mesh_objects:
         raise ValueError(f"Object '{obj.name}' has no mesh geometry")
 
-    positions, normals, sampled, corners = _sample(*_triangles(mesh_objects), SAMPLES)
-    weight = _seen_weight(positions, normals, corners, views)
+    surface = surface_triangles(mesh_objects)
+    positions, normals, sampled = sample_surface(*surface, SAMPLES)
+    weight = _seen_weight(positions, normals, surface[0], views)
     total = weight.sum()
     if not total > 0:
         raise ValueError(f"No surface of '{root.name}' is seen from the views {views}")

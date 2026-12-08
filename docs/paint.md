@@ -32,5 +32,6 @@ miss stay at the fill value.
 - Vertex colours: the finest detail is the spacing of the dense copy's vertices. Raise `levels` for finer
   structure; the bake size limits what arrives.
 - No brush strokes, no likeness, no motif that cannot be written as a function of position.
-- Decimating the baked low mesh (`lod`, method `collapse`) moves its UVs, so a pattern can break on the lower
-  levels.
+- Decimating the baked low mesh with `lod` method `collapse` moves its UVs, so a pattern breaks on the lower
+  levels. Method `meshopt` keeps the UV seams in place (`docs/lod-collision.md`); the levels still differ from
+  level 0, by how much is measured (`lod_base_color_error_mean`).

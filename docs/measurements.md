@@ -80,6 +80,9 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `lod_levels` | integer | LOD levels. Unity: of the LODGroup, 0 without one. Blender: the children of the asset root that carry the level property `gameart_lod_level`, level 0 included | blender, unity |
 | `lod_triangles` | list of integers | Triangles of every LOD level, LOD0 first | blender |
 | `lod_ratios` | list of numbers | Triangles of every LOD level as a share of those of LOD0, LOD0 first | blender |
+| `lod_surface_distance_max` | list of numbers | For every LOD level, LOD0 first (0): the largest distance in Blender units between its surface and that of LOD0, from 20 000 points on each | blender |
+| `lod_base_color_error_mean` | list of numbers | For every LOD level, LOD0 first (0): mean distance in sRGB (0..255 per channel) between the base colour at a point of the level and at the nearest point of LOD0. Missing when a base colour cannot be read; the result then has `base_color_not_compared` | blender |
+| `lod_base_color_error_p95` | list of numbers | The same error, as the value that 95 % of the surface of the level stays below | blender |
 | `meshes_readable` | integer | Meshes with read/write enabled | unity |
 | `importer` | string | Type name of the Unity importer of the source asset; `none` for objects that come from no asset | unity |
 | `extensions_used` | list of strings | glTF `extensionsUsed` | gltf |

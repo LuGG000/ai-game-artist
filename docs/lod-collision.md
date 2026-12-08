@@ -57,30 +57,74 @@ another placeholder, is an error (exit 2) that names `lod.name`. No pattern is b
 - Building again **replaces** the levels 1 and up, also fewer of them, and never touches LOD0 or its children. LOD0
   keeps the name it has, even when the pattern changed. An object that carries the property is replaced whatever
   its name; any other object with the name of a new level is an error.
-- Levels are given by `--ratios` (collapse only) or `lod.levels`, one entry per level: `{"ratio": r}` is a share of
-  the triangles of LOD0, `{"triangles": n}` an absolute count, both for `collapse`; `{"angle": degrees}` for
-  `planar`; `{"iterations": n}` for `unsubdivide`.
-- The result lists LOD0 and every level with the `requested` target, the `triangles` and `ratio` reached and the
-  full `measure_object` numbers, and the measurements `lod_levels`, `lod_triangles` and `lod_ratios`. Triangles are
-  those of the level's own mesh. The Decimate modifier ends within a few triangles of a ratio request (the tests
-  allow 2 percentage points); `planar` and `unsubdivide` have no triangle target, so the ratio is only reported.
+- Levels are given by `--ratios` (`collapse` and `meshopt`) or `lod.levels`, one entry per level: `{"ratio": r}`
+  is a share of the triangles of LOD0, `{"triangles": n}` an absolute count, both for `collapse` and `meshopt`;
+  `{"angle": degrees}` for `planar`; `{"iterations": n}` for `unsubdivide`.
+- The result lists LOD0 and every level with the `requested` target, the `triangles` and `ratio` reached, the
+  `difference` from level 0 and the full `measure_object` numbers, and the measurements `lod_levels`,
+  `lod_triangles`, `lod_ratios` and the three difference lists below. Triangles are those of the level's own mesh.
+  The Decimate modifier ends within a few triangles of a ratio request (the tests allow 2 percentage points);
+  `planar` and `unsubdivide` have no triangle target, so the ratio is only reported.
 
-The options to keep features of the mesh map to the Decimate modifier of Blender 5.3 like this:
+### Methods
 
-| Setting | `collapse` | `planar` | `unsubdivide` |
+| Method | How | Use it for |
+|---|---|---|
+| `collapse` | Edge collapse of Blender's Decimate modifier | Meshes whose texture has no pattern, or none at all |
+| `planar` | Dissolves faces that lie in one plane | Hard-surface meshes with large flat areas |
+| `unsubdivide` | Undoes subdivision steps | Meshes that are a subdivided grid |
+| `meshopt` | gltfpack's simplifier (meshoptimizer) on a temporary glTF copy of level 0 | Meshes with a baked or painted texture: UV seams stay where they are |
+
+The options to keep features of the mesh:
+
+| Setting | `collapse`, `unsubdivide` | `planar` | `meshopt` |
 |---|---|---|---|
-| `lod.preserve_uv_seams` | not available | do not dissolve across seams and UV borders (delimit `SEAM` and `UV`) | not available |
-| `lod.preserve_sharp` | not available | delimit `SHARP` | not available |
-| `lod.preserve_boundaries` | not available | do not dissolve boundaries | not available |
+| `lod.preserve_uv_seams` | not available | do not dissolve across seams and UV borders (delimit `SEAM` and `UV`) | true: seams and hard edges collapse only along themselves; false: also across them (`-sp`) |
+| `lod.preserve_sharp` | not available | delimit `SHARP` | the same switch as `lod.preserve_uv_seams`; the two must be equal |
+| `lod.preserve_boundaries` | not available | do not dissolve boundaries | every vertex of an open border stays (`-slb`) |
 
-"Not available" is the modifier's: edge collapse has only a vertex group weight and no seam or boundary option.
-Because `collapse` cannot keep UV seams, it moves UVs: a texture with a pattern (bark, bricks, a painted motif)
-can show a break on the lower levels that level 0 does not have. It was seen on a tree stump with painted bark at
-25 % of the triangles. Weighting the seam vertices with a vertex group was tried on that asset and did not give
-the requested triangle count. Render each level alone (`look --object <level>`) and compare it with level 0.
-For these methods a `true` value is an error, so no option is ever dropped silently; `planar` needs all three set.
-Material borders are not delimited. Look at `uv_seams`, `sharp_edges` and `boundary_edges` of each level to see
-what survived: `planar` merges collinear seam edges, so the seam is kept but its edge count can fall.
+"Not available" is the Decimate modifier's: edge collapse has only a vertex group weight and no seam or boundary
+option, so a `true` value is an error and no option is ever dropped silently. `planar` and `meshopt` need all three
+set. Material borders are not delimited by `planar`; `meshopt` keeps them. Look at `uv_seams`, `sharp_edges` and
+`boundary_edges` of each level to see what survived: `planar` merges collinear seam edges, so the seam is kept but
+its edge count can fall.
+
+**`collapse` moves the texture.** It cannot keep UV seams, so the UVs next to a seam slide: a texture with a
+pattern (bark, bricks, a painted motif) shows a break on the lower levels that level 0 does not have. Use
+`meshopt` for such assets.
+
+**`meshopt`** also needs `lod.error_limit` (`--error-limit`), the largest error as a share of the size of the
+mesh, and the gltfpack executable: `--gltfpack PATH`, else the entry `gltfpack` of the machine file
+(`python -m gameart tools`). The simplifier stops at the error limit, so a level can keep more triangles than
+requested; `ratio` of the level shows what was reached. The level takes a round trip through a temporary glTF
+file, which carries positions, normals, every UV layer and the material of every face:
+
+- The normals come back as custom normals, so a level shades like level 0 also where level 0 used sharp edges.
+- Vertices at the same place are welded again (glTF stores one vertex per UV and normal), so a closed mesh stays
+  closed. Seams are marked where the UVs of two faces differ along an edge, sharp edges where their normals do.
+- Shape keys, vertex groups (so skinned meshes) and colour attributes are not carried; a mesh that has them is
+  refused. Use `collapse` for those.
+
+### How far a level is from level 0
+
+Every level is compared with level 0, whatever the method:
+
+- `lod_surface_distance_max`: the largest distance between the two surfaces, in Blender units, measured from
+  20 000 points on each to the other, so a part that vanished counts too.
+- `lod_base_color_error_mean` and `lod_base_color_error_p95`: 20 000 points spread evenly over the level have a
+  base colour (a constant or the texture at their UV); the nearest point of level 0 has one too. The distance of
+  the two colours in sRGB (0..255 per channel; black to white is 441.7) is the error of the point. The mean and the
+  value 95 % of the surface stays below are reported. Lighting and the normal map play no part.
+
+Each is a list with one entry per level, level 0 first with 0; a rule on it (`"max"`) judges every level. The
+colour lists are missing when a base colour cannot be read (a face without a material, or a colour that is neither
+a constant nor an image texture); the result then says why in `base_color_not_compared`.
+
+Measured on a tree stump with painted bark (2864 triangles, levels at 50 % and 25 %): `collapse` gave a mean
+colour error of 5.25 and 9.17, `meshopt` 2.36 and 5.75, and the break that the pictures of the `collapse` levels
+showed was gone. The surface of the `meshopt` levels lies further from level 0 (4.5 and 11.4 mm against 3.6 and
+7.3 mm): it gives up some shape to keep the texture. The numbers do not replace the picture: render each level
+alone (`look --object <level>`) and compare it with level 0.
 
 ## Collision meshes: `collision`
 
@@ -149,13 +193,17 @@ the measurements `sockets` (count) and `socket_names`. A profile rule requires s
 
 ## Verified and not verified
 
-Verified by tests: the ratios and triangle targets on an icosphere, replacing levels, levels named by another
+Verified by tests: the ratios and triangle targets on an icosphere, replacing levels, `meshopt` on a wavy sphere
+with a checker texture (ratios reached, mesh closed, a mean colour error below 60 % of that of `collapse`, stopping
+at the error limit) and on a cube with flat faces and two materials (8 vertices, 12 sharp edges, both materials on
+their faces, the name of the UV layer), the difference numbers against two squares 0.25 m apart in red and blue, levels named by another
 pattern (found again by a rebuild, by `collision` and by `export`), the errors for a pattern without `{index}` and for
 a missing `lod.name`, `planar` with and without
 seam preservation, the refusal of unsupported options, hull and box of a cube and an L-shaped prism against hand
 computed numbers, the triangle limit of a decimated hull, pivot and transforms with a child that stays in place,
 sockets and a profile rule on them, and the export of the crate with two levels, a hull and a socket.
 
-Not verified: `unsubdivide` on anything but a plain grid (only that it reduces triangles), levels of objects with
-several materials or custom normals (collapse drops custom normals), shape keys and armatures, wrapping an object
+Not verified: `unsubdivide` on anything but a plain grid (only that it reduces triangles), `collapse` levels of
+objects with several materials or custom normals (collapse drops custom normals), `meshopt` with several UV layers
+or with open borders (`lod.preserve_boundaries`), shape keys and armatures, wrapping an object
 that has a non-object parent type, and the Unity import of the exported asset.

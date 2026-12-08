@@ -7,6 +7,9 @@ levels is built in: the method, the targets, the options to keep seams, sharp ed
 pattern of the levels (`lod.name`, e.g. `{name}_LOD{index}`) come from arguments or `lod.*` settings
 (docs/lod-collision.md).
 
+Every level is compared with level 0: how far its surface is from it and how much the base colour differs at the
+same place, so a texture that moved on a lower level shows as a number.
+
 The name only names. A level is recognised by the custom property `gameart_lod_level` (its index) that it carries,
 so every later command finds the levels without knowing the pattern.
 
@@ -25,38 +28,50 @@ import argparse
 import math
 
 import bpy
-from mathutils import Matrix
+import numpy as np
+from mathutils import Matrix, Vector
 
 from gameart import profile as profiles
-from gameart.blender import cli
+from gameart import tools
+from gameart.blender import cli, palette, simplify
 from gameart.blender.asset import LEVEL_PROPERTY, asset_root, level_objects
 from gameart.blender.measure import DECIMALS, measure_object
 
 PRESERVE_OPTIONS = ("preserve_uv_seams", "preserve_sharp", "preserve_boundaries")
+MESHOPT = "meshopt"  # The method that runs gltfpack instead of a Decimate modifier.
 # Method -> (decimate type of the modifier, keys that can set the target of a level, preserve options it honours).
 METHODS = {
     "collapse": ("COLLAPSE", ("ratio", "triangles"), ()),
     "planar": ("DISSOLVE", ("angle",), PRESERVE_OPTIONS),
     "unsubdivide": ("UNSUBDIV", ("iterations",), ()),
+    MESHOPT: (None, ("ratio", "triangles"), PRESERVE_OPTIONS),
 }
+DIFFERENCE_SAMPLES = 20000  # Points on the surface of a level that are compared with level 0, and back.
+DIFFERENCE_KEYS = ("surface_distance_max", "base_color_error_mean", "base_color_error_p95")
 
 
-def build_lods(obj, levels, method, preserve, name_pattern):
+def build_lods(obj, levels, method, preserve, name_pattern, error_limit=None, gltfpack=None):
     """Create the levels 1, 2, ... below the asset root and return what was built.
 
     obj: the mesh object to give levels, or the root of an asset that has level 0 already.
     levels: one dict per level to create, `{"ratio": 0.5}` or `{"triangles": 400}` for `collapse` (a share of the
     triangles of LOD0, or an absolute count), `{"angle": 5}` degrees for `planar`, `{"iterations": 1}` for
     `unsubdivide`. Every level is made from LOD0.
-    method: `collapse`, `planar` (dissolve flat faces) or `unsubdivide`.
-    preserve: {"preserve_uv_seams", "preserve_sharp", "preserve_boundaries"} as booleans. Only `planar` can honour
-    them; `planar` needs all three, the other methods refuse a true value because the Decimate modifier has no
-    such option for them (Blender 5.3).
+    method: `collapse`, `planar` (dissolve flat faces), `unsubdivide`, or `meshopt` (gltfpack; takes the targets
+    of `collapse` and keeps the texture in place, see simplify.py).
+    preserve: {"preserve_uv_seams", "preserve_sharp", "preserve_boundaries"} as booleans. `planar` and `meshopt`
+    honour them and need all three; `collapse` and `unsubdivide` refuse a true value because the Decimate modifier
+    has no such option for them (Blender 5.3). `meshopt` has one switch for seams and sharp edges, so the two
+    must be equal.
+    error_limit, gltfpack: for `meshopt` only, and needed there: the largest error as a share of the size of the
+    mesh, and the path of the gltfpack executable.
     name_pattern: the names of the levels with `{name}` for the name of the asset root and `{index}` for the level
     (0 for the original mesh), e.g. `{name}_LOD{index}`. It names new levels only; level 0 keeps its name.
 
     Returns {"root", "method", "levels": [...], "measurements": {...}}; the list has LOD0 first and gives for each
-    level the requested target, the triangles and the ratio to LOD0 that were reached, and `measure_object`.
+    level the requested target, the triangles and the ratio to LOD0 that were reached, `measure_object` and
+    `difference`, what level_difference found. When the base colour of the asset cannot be read, the result says
+    why in `base_color_not_compared` and has no colour numbers.
     """
     decimate_type, target_keys, honoured = _method(method)
     specs = _read_levels(levels, target_keys, method)
@@ -75,12 +90,21 @@ def build_lods(obj, levels, method, preserve, name_pattern):
     _remove_generated_levels(root)
     built = [lod0]
     for index, spec in enumerate(specs, start=1):
-        mesh = decimated_mesh(lod0, decimate_type, spec, source_triangles, preserve)
+        if method == MESHOPT:
+            mesh = simplify.simplified_mesh(
+                lod0, spec.get("ratio", spec.get("triangles", 0) / source_triangles), error_limit,
+                preserve["preserve_boundaries"], not preserve["preserve_uv_seams"], gltfpack,
+            )
+        else:
+            mesh = decimated_mesh(lod0, decimate_type, spec, source_triangles, preserve)
         built.append(_add_level(root, lod0, index, mesh, name_pattern))
 
     reports = []
+    not_compared = None
     for index, level in enumerate(built):
         measured = measure_object(level, exclude=lod0.children if level is lod0 else ())
+        difference, reason = ({"surface_distance_max": 0.0}, None) if level is lod0 else level_difference(level, lod0)
+        not_compared = not_compared or reason
         reports.append(
             {
                 "name": level.name,
@@ -88,19 +112,75 @@ def build_lods(obj, levels, method, preserve, name_pattern):
                 "requested": None if index == 0 else specs[index - 1],
                 "triangles": measured["triangles"],
                 "ratio": round(measured["triangles"] / source_triangles, DECIMALS),
+                "difference": difference,
                 "measurements": measured,
             }
         )
-    return {
-        "root": root.name,
-        "method": method,
-        "levels": reports,
-        "measurements": {
-            "lod_levels": len(reports),
-            "lod_triangles": [report["triangles"] for report in reports],
-            "lod_ratios": [report["ratio"] for report in reports],
-        },
+    measurements = {
+        "lod_levels": len(reports),
+        "lod_triangles": [report["triangles"] for report in reports],
+        "lod_ratios": [report["ratio"] for report in reports],
     }
+    for key in DIFFERENCE_KEYS:
+        if all(key in report["difference"] for report in reports[1:]):
+            measurements[f"lod_{key}"] = [report["difference"].get(key, 0.0) for report in reports]
+    result = {"root": root.name, "method": method, "levels": reports, "measurements": measurements}
+    if not_compared:
+        result["base_color_not_compared"] = not_compared
+    return result
+
+
+def level_difference(level, lod0):
+    """How a level differs from level 0: ({"surface_distance_max", "base_color_error_mean", "_p95"}, reason).
+
+    surface_distance_max: the largest distance in Blender units from a point of one surface to the other surface,
+    looked at from both sides, so a part that is gone counts too.
+    base_color_error_mean, base_color_error_p95: points spread evenly over the level have a base colour; the
+    nearest point of level 0 has one too. Their distance in sRGB (0..255 per channel) is the error: its mean and
+    the value 95 % of the surface stays below. Lighting and the normal map play no part.
+    The colour numbers are left out, and the reason is returned, when a base colour cannot be read (no material,
+    or a colour that is neither a constant nor an image).
+    """
+    try:
+        surface, reference = (palette.surface_triangles([obj]) for obj in (level, lod0))
+        reason = None
+    except ValueError as error:
+        surface, reference = (palette.surface_triangles([obj], colours=False) for obj in (level, lod0))
+        reason = str(error)
+    positions, _, colours = palette.sample_surface(*surface, DIFFERENCE_SAMPLES)
+    tree = palette.surface_tree(reference[0])
+    hits = [tree.find_nearest(Vector(position)) for position in positions]
+    back_tree = palette.surface_tree(surface[0])
+    back = palette.sample_surface(*reference, DIFFERENCE_SAMPLES)[0]
+    distance = max(
+        max(hit[3] for hit in hits), max(back_tree.find_nearest(Vector(position))[3] for position in back)
+    )
+    difference = {"surface_distance_max": round(distance, DECIMALS)}
+    if reason is None:
+        corners, uvs, source_of_triangle, sources = reference
+        triangle = np.array([hit[2] for hit in hits])
+        weights = _barycentric(corners[triangle], np.array([hit[0] for hit in hits]))
+        expected = palette.base_colours(
+            sources, source_of_triangle[triangle], np.einsum("ij,ijk->ik", weights, uvs[triangle])
+        )
+        error = np.linalg.norm(colours - expected, axis=1)
+        difference["base_color_error_mean"] = round(float(error.mean()), DECIMALS)
+        difference["base_color_error_p95"] = round(float(np.percentile(error, 95)), DECIMALS)
+    return difference, reason
+
+
+def _barycentric(triangles, points):
+    """Weights of the three corners of each triangle at a point in its plane; a triangle without area gives 1, 0, 0."""
+    origin = triangles[:, 0]
+    first, second, offset = triangles[:, 1] - origin, triangles[:, 2] - origin, points - origin
+    d00, d01, d11 = (first * first).sum(1), (first * second).sum(1), (second * second).sum(1)
+    d20, d21 = (offset * first).sum(1), (offset * second).sum(1)
+    denominator = d00 * d11 - d01 * d01
+    flat = denominator <= 0
+    denominator = np.where(flat, 1.0, denominator)
+    v = np.where(flat, 0.0, (d11 * d20 - d01 * d21) / denominator)
+    w = np.where(flat, 0.0, (d00 * d21 - d01 * d20) / denominator)
+    return np.stack([1.0 - v - w, v, w], axis=1)
 
 
 def _method(method):
@@ -131,9 +211,14 @@ def _check_preserve(preserve, method, honoured):
             raise ValueError(f"Setting 'lod.{key}' is not set; method '{method}' needs it as true or false")
         if key not in honoured and preserve.get(key):
             raise ValueError(
-                f"'lod.{key}' is not available for method '{method}'; the Decimate modifier offers it for "
+                f"'lod.{key}' is not available for method '{method}'; it is offered for "
                 f"{[name for name, entry in METHODS.items() if key in entry[2]]} only"
             )
+    if method == MESHOPT and preserve["preserve_uv_seams"] != preserve["preserve_sharp"]:
+        raise ValueError(
+            "Method 'meshopt' has one switch for UV seams and sharp edges; set 'lod.preserve_uv_seams' and "
+            "'lod.preserve_sharp' to the same value"
+        )
 
 
 def _check_name_pattern(name_pattern):
@@ -254,7 +339,17 @@ def add_command(commands):
     """
     parser = commands.add_parser("lod", help="Build LOD levels below the asset root and measure them")
     cli.add_object_arguments(parser)
-    parser.add_argument("--ratios", help="Comma separated shares of the triangles of LOD0 for method collapse")
+    parser.add_argument(
+        "--ratios", help="Comma separated shares of the triangles of LOD0 for the methods collapse and meshopt"
+    )
+    parser.add_argument(
+        "--error-limit", type=float,
+        help="meshopt: largest error as a share of the size of the mesh, above 0 and at most 1 [lod.error_limit]",
+    )
+    parser.add_argument(
+        "--gltfpack", type=cli.path_argument,
+        help="meshopt: gltfpack executable; default: the machine file (python -m gameart tools)",
+    )
     parser.add_argument("--method", choices=list(METHODS), help="How the levels are made; default: lod.method")
     parser.add_argument(
         "--name-pattern", help="Names of the levels, with {name} and {index}, e.g. {name}_LOD{index}; default: lod.name"
@@ -288,13 +383,20 @@ def _run_command(args):
             key: getattr(args, key) if getattr(args, key) is not None else settings.get("lod", {}).get(key)
             for key in PRESERVE_OPTIONS
         }
-        built = build_lods(obj, levels, method, preserve, name_pattern)
+        error_limit = gltfpack = None
+        if method == MESHOPT:
+            error_limit = cli.option(args.error_limit, settings, "lod", "error_limit")
+            gltfpack = args.gltfpack or tools.load_machine().get("gltfpack")
+        built = build_lods(obj, levels, method, preserve, name_pattern, error_limit, gltfpack)
         measurements = built["measurements"]
         if profile is None:
             document = {"asset": built["root"], "source": cli.SOURCE, "measurements": measurements}
         else:
             document = profiles.build_report(built["root"], cli.SOURCE, measurements, profile, class_name, args.target)
-        documents.append({**document, "method": method, "levels": built["levels"]})
+        document = {**document, "method": method, "levels": built["levels"]}
+        if "base_color_not_compared" in built:
+            document["base_color_not_compared"] = built["base_color_not_compared"]
+        documents.append(document)
     cli.save_if_asked(args)
     cli.write_result(documents[0] if cli.single_object(args) else documents, args.output)
     return cli.EXIT_FAILED if any(document.get("passed") is False for document in documents) else 0

@@ -34,11 +34,22 @@ result, and give that file to the next command. In a live Blender nothing needs 
    profile or the user; Unity's `art import --lod-screen-heights` of this toolkit expects the suffix `_LOD<n>`
    (`{name}_LOD{index}`). Later commands find the levels by the custom property `gameart_lod_level`, not by the
    name.
-   Read `levels`: `requested` against `triangles` and `ratio`, `lod_triangles` and `lod_ratios`. With `planar`
-   the three `--preserve-*` options are required; `collapse` and `unsubdivide` cannot honour them and refuse
-   a true value. Running it again replaces the levels above level 0. `collapse` moves UVs, so a patterned
-   texture can break on the lower levels: render each level alone (`look --object <level name>`), compare it
-   with level 0, and report a break as a defect of that level.
+   Read `levels`: `requested` against `triangles` and `ratio`, `lod_triangles` and `lod_ratios`. Running it
+   again replaces the levels above level 0.
+
+   The method is the profile's (`lod.method`). What to know when the user asks which one fits:
+   - `collapse` moves UVs, so a texture with a pattern (baked or painted) breaks on the lower levels.
+   - `meshopt` keeps UV seams in place and is the method for textured assets. It needs `lod.error_limit`, the
+     three `--preserve-*` options (seams and sharp equal) and gltfpack (`python -m gameart tools` shows whether
+     this machine has it). It does not carry vertex groups, shape keys or colour attributes and refuses such a
+     mesh. It stops at the error limit, so check `ratio` against `requested`.
+   - `planar` needs the three `--preserve-*` options; `collapse` and `unsubdivide` refuse a true value.
+
+   Every level is compared with level 0: `lod_surface_distance_max` (Blender units) and
+   `lod_base_color_error_mean` / `_p95` (sRGB distance of the base colour at the same place; missing when a
+   base colour cannot be read, then `base_color_not_compared` says why). Judge them with the profile's rules,
+   and still render each level alone (`look --object <level name>`) and compare it with level 0; report a break
+   as a defect of that level.
 3. Build the collision mesh (after the levels, so it is a child of the root):
    ```
    collision --object SM_Crate_01 --kind convex_hull --set collision.name='{name}_COL'
