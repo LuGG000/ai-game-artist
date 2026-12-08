@@ -1,6 +1,8 @@
 import json
 import re
+import shutil
 import socket
+import subprocess
 import sys
 from pathlib import Path
 
@@ -114,3 +116,14 @@ def test_starting_blender_needs_a_blender_in_the_machine_file(machine, tmp_path,
 
     assert exit_code == cli.EXIT_USAGE
     assert "--blender" in output.err
+
+
+@pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
+def test_the_invoke_line_runs_from_another_folder(tmp_path):
+    completed = subprocess.run(
+        ["uv", "run", "--project", str(ROOT), "python", "-m", "gameart", "settings", "--help"],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    assert "--profile" in completed.stdout

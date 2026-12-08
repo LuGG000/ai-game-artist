@@ -5,8 +5,20 @@ description = "Measure 3D game assets and judge them against a per-game art prof
 requires-python = ">=3.11"
 license = "GPL-3.0-or-later"
 
+[project.scripts]
+gameart = "gameart.__main__:main"
+
 [dependency-groups]
 dev = ["pytest>=8", "jsonschema>=4"]
+
+# The package is installed into the project environment (editable), so that
+# `uv run --project <this folder> python -m gameart` works from any working directory.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["gameart", "gameart.blender"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
