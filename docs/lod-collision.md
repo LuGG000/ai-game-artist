@@ -74,6 +74,10 @@ The options to keep features of the mesh map to the Decimate modifier of Blender
 | `lod.preserve_boundaries` | not available | do not dissolve boundaries | not available |
 
 "Not available" is the modifier's: edge collapse has only a vertex group weight and no seam or boundary option.
+Because `collapse` cannot keep UV seams, it moves UVs: a texture with a pattern (bark, bricks, a painted motif)
+can show a break on the lower levels that level 0 does not have. It was seen on a tree stump with painted bark at
+25 % of the triangles. Weighting the seam vertices with a vertex group was tried on that asset and did not give
+the requested triangle count. Render each level alone (`look --object <level>`) and compare it with level 0.
 For these methods a `true` value is an error, so no option is ever dropped silently; `planar` needs all three set.
 Material borders are not delimited. Look at `uv_seams`, `sharp_edges` and `boundary_edges` of each level to see
 what survived: `planar` merges collinear seam edges, so the seam is kept but its edge count can fall.

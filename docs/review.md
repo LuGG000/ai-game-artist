@@ -43,7 +43,8 @@ unity command art review --asset Assets/Art/Crate/SM_Crate_01.prefab --output-di
 `--environment` says what the asset can reflect: `flat` is even light with nothing to reflect, so metal and
 glossy paint look grey; `studio` is a grey sky with a bright band at the horizon and a dark ground, the same in
 both commands. The Blender command leaves out the LOD levels above 0 and the collision objects and names its
-files `<asset>_look_<view>.png`. The rig is how the asset is photographed, not how the game lights it.
+files `<asset>_look_<view>.png`; with `--object` set to a LOD level it shows that level alone, which is how a
+lower level is judged (the Unity command shows the whole prefab). The rig is how the asset is photographed, not how the game lights it.
 
 ## The critique file
 

@@ -36,7 +36,9 @@ result, and give that file to the next command. In a live Blender nothing needs 
    name.
    Read `levels`: `requested` against `triangles` and `ratio`, `lod_triangles` and `lod_ratios`. With `planar`
    the three `--preserve-*` options are required; `collapse` and `unsubdivide` cannot honour them and refuse
-   a true value. Running it again replaces the levels above level 0.
+   a true value. Running it again replaces the levels above level 0. `collapse` moves UVs, so a patterned
+   texture can break on the lower levels: render each level alone (`look --object <level name>`), compare it
+   with level 0, and report a break as a defect of that level.
 3. Build the collision mesh (after the levels, so it is a child of the root):
    ```
    collision --object SM_Crate_01 --kind convex_hull --set collision.name='{name}_COL'

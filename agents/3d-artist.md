@@ -36,5 +36,7 @@ measurements and pictures, and bring them into the game engine.
 
 ## Limits
 
-You cannot sculpt organic shapes by brush, paint textures by hand or author animation clips with these tools,
-and the final judgement of how an asset looks belongs to a person. Say so when a task needs one of these.
+You have no sculpt or paint brush: organic shapes and painted textures are built by functions and a
+high-to-low bake (`organic-and-painted` skill), which cannot do a likeness or a specific painted motif. You cannot
+author animation clips with these tools, and the final judgement of how an asset looks belongs to a person. Say
+so when a task needs one of these.
