@@ -206,6 +206,17 @@ def test_baked_material_and_saved_file(scenes, tmp_path):
     assert document["image_datablocks"] == ["Plane_Const_base_color", "Plane_Const_normal", "Plane_Const_orm"]
 
 
+def test_a_material_name_that_exists_is_a_usage_error_and_not_a_numbered_copy(scenes, tmp_path):
+    saved = tmp_path / "baked.blend"
+    bake(scenes, tmp_path, "--object", "Plane_Const", *SELF_ARGS, "--maps", "base_color", "--material-name", "M_Baked",
+         "--save", saved)
+
+    error = bake(saved, tmp_path, "--object", "Plane_Const", *SELF_ARGS, "--maps", "base_color",
+                 "--material-name", "M_Baked", name="again", expected_exit=2)
+
+    assert "'M_Baked' exists already" in error
+
+
 def test_the_scene_is_exactly_as_before_after_baking(scenes, tmp_path):
     completed = run_blender(BLENDER_SCRIPTS / "check_bake_state.py", "--textures-dir", tmp_path, blend=scenes)
 

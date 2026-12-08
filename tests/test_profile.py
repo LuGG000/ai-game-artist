@@ -159,6 +159,22 @@ def test_cli_exit_code_reports_the_verdict(tmp_path, capsys):
     assert cli.main(["evaluate", "--measurements", str(measurements), "--profile", str(tmp_path / "missing.json")]) == cli.EXIT_USAGE
 
 
+def test_evaluate_writes_the_report_to_the_output_file(tmp_path, capsys):
+    measurements = tmp_path / "measurements.json"
+    measurements.write_text(json.dumps({"asset": "SM_Crate_01", "source": "blender", "measurements": MEASUREMENTS}))
+    strict = tmp_path / "strict.json"
+    strict.write_text(json.dumps(profile_with({"triangles": {"max": 500}})))
+    output = tmp_path / "report.json"
+
+    exit_code = cli.main(
+        ["evaluate", "--measurements", str(measurements), "--profile", str(strict), "--output", str(output)]
+    )
+
+    assert exit_code == cli.EXIT_FAILED
+    assert capsys.readouterr().out == ""
+    assert json.loads(output.read_text(encoding="utf-8"))["errors"] == 1
+
+
 def test_settings_resolve_like_rules():
     profile = {
         "name": "game",

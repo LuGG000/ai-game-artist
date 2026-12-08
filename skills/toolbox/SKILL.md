@@ -8,16 +8,26 @@ description: Lists every 3D game-art tool available on this machine (Blender, th
 Do not guess which tools exist or where they are. Ask the toolkit.
 
 The toolkit is the folder two levels above this file (`<toolkit>/skills/toolbox/SKILL.md`). Run its commands from
-that folder, or from anywhere with `uv run --project <toolkit> python -m gameart ...`.
+anywhere with
+
+```
+uv run --project "<toolkit>" python -m gameart ...
+```
+
+Plain `python -m gameart` works only where a Python with the toolkit on its path exists (the toolkit folder as
+working directory, or an environment with the toolkit installed); on a machine where `python` is not on PATH it
+fails. The `invoke` field of `tools` (below) holds the exact prefix for this machine. Every `python -m gameart`
+in the skills and docs means that prefix.
 
 ## 1. See what this machine has
 
 ```
-python -m gameart tools
+uv run --project "<toolkit>" python -m gameart tools
 ```
 
 It prints JSON:
 
+- `invoke`: the command line prefix that runs `python -m gameart` from any folder on this machine.
 - `programs` and `directories`: path, whether it exists, version (Blender, glTF-Validator, gltfpack, Unity CLI,
   glTF-Transform, the Unity project, the jobs directory).
 - `running`: whether the Blender MCP port answers and which Unity Editors are open.
@@ -26,13 +36,13 @@ It prints JSON:
   each with one line on what it does. `<command> --help` lists its options.
 - `skills`: every skill of the toolkit with its description.
 
-If it reports that the machine file is missing, write it once with `python -m gameart tools --init` and the paths
+If it reports that the machine file is missing, write it once with `tools --init` and the paths
 you know (`--blender`, `--gltf-validator`, `--gltfpack`, `--gltf-tools-dir`, `--unity-project`, `--jobs-dir`,
 `--blender-mcp-port`). Ask the user for a path you cannot find; do not make one up.
 
 ## 2. Start what is not running
 
-- Blender with a window and its MCP server: `python -m gameart blender-start [--snapshots]`. Then the
+- Blender with a window and its MCP server: the `blender_with_mcp` line (`blender-start [--snapshots]`). Then the
   `mcp__blender__*` tools work (`get_addon_status` first).
 - Blender without a window, for every command of `run.py` and for long work: the `blender_headless` line.
 - Unity Editor: the `unity_editor` line. After entering or leaving play mode, wait with

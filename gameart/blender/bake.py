@@ -642,7 +642,7 @@ def resolve_options(args, settings, target, sources):
     maps = list(dict.fromkeys(_text_list(_required(args, settings, "maps"))))
     fill = _json_object(_optional(args, settings, "fill"), "fill")
     options = Options(
-        textures_dir=Path(args.textures_dir).resolve(),
+        textures_dir=Path(args.textures_dir),
         size=int(_required(args, settings, "size")),
         samples=int(_required(args, settings, "samples")),
         margin_pixels=int(_required(args, settings, "margin_pixels")),
@@ -727,10 +727,12 @@ def add_command(commands):
     parser.add_argument("--cage-extrusion", type=float, help="Metres [bake.cage_extrusion]")
     parser.add_argument("--max-ray-distance", type=float, help="Metres [bake.max_ray_distance]")
     parser.add_argument("--thickness-distance", type=float, help="Metres [bake.thickness_distance]")
-    parser.add_argument("--textures-dir", required=True, help="Directory the images are written to")
+    parser.add_argument(
+        "--textures-dir", required=True, type=cli.path_argument, help="Directory the images are written to"
+    )
     parser.add_argument("--material-name", help="Build a baked material with this name and assign it to the object")
-    parser.add_argument("--save", help="Save the .blend file here when all bakes are done")
-    parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--save", type=cli.path_argument, help="Save the .blend file here when all bakes are done")
+    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
 
 
@@ -738,6 +740,11 @@ def _run_command(args):
     plan = _plan(args)
     if args.material_name and len(plan) != 1:
         raise ValueError("--material-name needs exactly one object to bake")
+    if args.material_name and args.material_name in bpy.data.materials:
+        raise ValueError(
+            f"A material named '{args.material_name}' exists already; pick another --material-name or remove "
+            "the old material"
+        )
     resolved = [
         (target, sources, resolve_options(args, settings, target, sources)) for target, sources, settings in plan
     ]
@@ -748,6 +755,6 @@ def _run_command(args):
     ]
     progress.finish()
     if args.save:
-        bpy.ops.wm.save_as_mainfile(filepath=str(Path(args.save).resolve()))
+        bpy.ops.wm.save_as_mainfile(filepath=args.save)
     cli.write_result(results[0] if len(results) == 1 else results, args.output)
     return 0

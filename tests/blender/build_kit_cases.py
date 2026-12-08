@@ -13,6 +13,8 @@ Wall_Bump         like Wall_Off_Grid, but the vertex is also 1 cm inside the -y 
 Wall_Lip          the +x face is a fan around a vertex that sits 2 mm inside the +x plane
 Wall_Open         the two faces on the +x and -x planes are missing
 Wall_Smooth       like Wall_Ok with smooth shading
+Wall_Tri          like Wall_Ok with every face split into two triangles, flat shaded
+Wall_Side         like Wall_Ok turned by 90 degrees about z: 0.25 m in x, 1 m in y
 Wall_Center       like Wall_Ok with the origin at the centre of the box
 Wall_Min          like Wall_Ok with the origin at the minimum corner
 Wall_Loose        like Wall_Ok at (1.2, 0.3, 2.4), off the grid
@@ -21,6 +23,7 @@ Wall_UV_Coarse    like Wall_Ok with a UV layer of 0.5 UV units per metre
 Wall_UV_Fine      like Wall_Ok with a UV layer of 0.25 UV units per metre
 """
 import argparse
+import math
 import sys
 
 import bpy
@@ -46,9 +49,13 @@ def box_vertices(width=WIDTH, origin="base_center"):
     return [tuple(c + s for c, s in zip(vertex, shift)) for vertex in vertices], shift
 
 
-def wall(name, location, width=WIDTH, origin="base_center", extra=None, fan=None, open_sides=(), smooth=False):
+def wall(
+    name, location, width=WIDTH, origin="base_center", extra=None, fan=None, open_sides=(), smooth=False,
+    triangulate=False, turn_degrees=0,
+):
     """A wall box. extra: a vertex inserted into the +x and -y faces on their shared edge. fan: a vertex that the
-    +x face is split around. open_sides: names of faces to leave out."""
+    +x face is split around. open_sides: names of faces to leave out. triangulate: split every face along its first
+    diagonal. turn_degrees: rotation of the object about z."""
     vertices, shift = box_vertices(width, origin)
     faces = {side: list(face) for side, face in FACES.items() if side not in open_sides}
     if extra is not None:
@@ -60,11 +67,14 @@ def wall(name, location, width=WIDTH, origin="base_center", extra=None, fan=None
         vertices.append(tuple(c + s for c, s in zip(fan, shift)))
         face_list.remove(tuple(faces["+x"]))
         face_list += [(1, 2, 8), (2, 6, 8), (6, 5, 8), (5, 1, 8)]
+    if triangulate:
+        face_list = [(face[0], face[i], face[i + 1]) for face in face_list for i in range(1, len(face) - 1)]
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(vertices, [], face_list)
     mesh.polygons.foreach_set("use_smooth", [smooth] * len(mesh.polygons))
     obj = bpy.data.objects.new(name, mesh)
     obj.location = location
+    obj.rotation_euler.z = math.radians(turn_degrees)
     bpy.context.scene.collection.objects.link(obj)
     return obj
 
@@ -86,6 +96,8 @@ def build():
     wall("Wall_Lip", (0, 20, 0), fan=(0.498, 0.0, 1.5))
     wall("Wall_Open", (0, 25, 0), open_sides=("+x", "-x"))
     wall("Wall_Smooth", (7, 30, 0), smooth=True)
+    wall("Wall_Tri", (14, 30, 0), triangulate=True)
+    wall("Wall_Side", (21, 30, 0), turn_degrees=90)
     wall("Wall_Center", (0, 35, 0), origin="center")
     wall("Wall_Min", (0, 40, 0), origin="bounds_min")
     wall("Wall_Loose", (1.2, 0.3, 2.4))

@@ -7,8 +7,9 @@ The same id means the same thing in every source, so one rule can be checked in 
 
 | Id | Type | Meaning | Sources |
 |---|---|---|---|
-| `name` | string | Asset name | blender, gltf, unity |
-| `triangles` | integer | Triangle count after triangulation. In Unity: summed over every mesh instance of the object, all LOD levels included | blender, gltf, unity |
+| `name` | string | Asset name. Blender: the name of the asset root, also when a LOD level is measured directly (then `lod_level` is its index) | blender, gltf, unity |
+| `lod_level` | integer | Index of the LOD level that was measured directly; only present then | blender |
+| `triangles` | integer | Triangle count after triangulation. In Unity: summed over every mesh instance of the object, all LOD levels included. In Blender, an asset root with LOD levels gives level 0 only, collision objects left out; `measure --all-levels` sums every level and the collision objects, as the exported file holds them | blender, gltf, unity |
 | `vertices` | integer | Vertex count as stored by the source; differs between Blender and exported files because seams split vertices | blender, gltf, unity |
 | `faces` | integer | Face count before triangulation | blender |
 | `quads` | integer | Faces with exactly four vertices | blender |
@@ -130,7 +131,7 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `kit_open_border_sides` | list of strings | Those planes as `-x`, `+x`, `-y`, `+y`, `-z`, `+z` | blender |
 | `kit_seam_unmatched_vertices` | integer | Border vertices of two neighbouring pieces without a border vertex of the other piece within `kit.tolerance`, both sides summed. Reports of seams are named `A\|SIDE\|B` | blender |
 | `kit_seam_gap_max` | number | Largest distance in metres between the border profiles of two neighbouring pieces, see `modular-kits.md` | blender |
-| `kit_seam_normal_angle_max_degrees` | number | Largest angle between the shading normals of matched border vertices of two neighbours | blender |
+| `kit_seam_normal_angle_max_degrees` | number | Shading seam between two neighbouring pieces: the largest, over the corner normals of the faces that continue across the plane at matched border vertices, of the smallest angle in degrees to a corner normal of the other piece at the matched vertex, both directions; 0 for flat walls whatever their triangulation, see `modular-kits.md` | blender |
 | `kit_seam_texel_density_ratio` | number | Texel density of the faces along the border, first piece over second; absent without UVs or a texture size | blender |
 | `tile_seam_error_x`, `tile_seam_error_y` | number | Mean absolute difference between the first and the last pixel column (row) over the mean absolute difference of neighbouring columns (rows) of an image: about 1 when the wrap-around step looks like any other, several times 1 for a seam; 1 for an image that does not vary along the axis. Hard-edged textures read high even when they tile, see `tiling-materials.md` | blender |
 | `tile_seam_max_step_x`, `tile_seam_max_step_y` | number | Largest absolute difference between a pixel of the first and the opposite pixel of the last column (row), values 0..1 | blender |

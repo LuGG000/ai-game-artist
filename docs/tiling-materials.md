@@ -42,7 +42,8 @@ Reading the numbers:
 
 ## tile-bake
 
-`--material NAME` is a material of the open file. It is copied (the original is never changed), the copy is baked onto
+`--material NAME` is a material of the open file; Blender does not save a material that nothing uses, so give a
+material that is not on an object a fake user before you save the file. It is copied (the original is never changed), the copy is baked onto
 a flat plane that covers exactly one tile and the images are written to `--textures-dir`:
 
 - The plane runs from 0 to `tile.size_metres` (metres, scene unit scale applied) in X and Y, with UVs from 0 to 1.

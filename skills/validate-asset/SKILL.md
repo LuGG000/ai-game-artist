@@ -41,3 +41,6 @@ wrote it.
 - Do not edit a measurement document or a profile to turn a failure into a pass unless the user asked for the rule
   to change.
 - Measurement ids and their meaning are in `docs/measurements.md`; lengths are metres.
+- An asset with LOD levels: `run.py -- measure --object <root>` measures level 0 under the root's name, without the
+  other levels and the collision objects; `--all-levels` gives the sum of everything, which is what Unity counts and
+  what the exported file holds (`docs/lod-collision.md`). Compare numbers only between the same kind.

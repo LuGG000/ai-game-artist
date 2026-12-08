@@ -240,7 +240,10 @@ def add_command(commands):
     check = commands.add_parser(
         "texture-check", help="Measure texture images (value ranges, luminance, normals) and judge them by a profile"
     )
-    check.add_argument("--image", action="append", required=True, help="Image file; may be given several times")
+    check.add_argument(
+        "--image", action="append", required=True, type=cli.path_argument,
+        help="Image file; may be given several times",
+    )
     check.add_argument(
         "--role", action="append", help=f"Role of the --image before it, in the same order: {', '.join(ROLES)}"
     )
@@ -250,7 +253,10 @@ def add_command(commands):
     )
     check.add_argument("--packed", metavar="NAME", help="Take the channels of every orm image from bake.packing.NAME")
     mask = check.add_mutually_exclusive_group()
-    mask.add_argument("--mask-image", help="Image of the used texels: those where its red channel is above 0")
+    mask.add_argument(
+        "--mask-image", type=cli.path_argument,
+        help="Image of the used texels: those where its red channel is above 0",
+    )
     mask.add_argument(
         "--mask-alpha", action="store_true", help="The used texels of an image are those with an alpha above 0"
     )
@@ -266,7 +272,7 @@ def add_command(commands):
     )
     cli.add_profile_arguments(check)
     cli.add_setting_arguments(check)
-    check.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    check.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     check.set_defaults(run=_check_command)
 
 

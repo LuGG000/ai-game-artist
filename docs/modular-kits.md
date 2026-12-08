@@ -54,15 +54,17 @@ for the count; `{"allowed": ["-x", "+x"]}` passes when every open side is one of
 
 `kit_seam_*` are measured for a copy of piece B placed against a side of piece A, as `kit-check --neighbour A:SIDE:B`
 with `SIDE` one of `+x -x +y -y +z -z`. B is moved so that its facing bounding plane meets that of A and its
-minimum corner is level with the one of A on the other two axes. The objects are not changed. The report of a seam
-has the asset name `A|SIDE|B`; its rules come from the class named by `--seam-class` (without it, the class the
+minimum corner is level with the one of A on the other two axes. `A:SIDE:B@90` turns B about the vertical (z) axis by
+90 degrees first; the angle is a multiple of 90, negative or above 270 allowed (`@-90`, `@180`), and a corner piece
+gets its second leg that way without a rotated copy in the scene. The objects are not changed. The report of a seam
+has the asset name `A|SIDE|B` (`A|SIDE|B@90` when turned); its rules come from the class named by `--seam-class` (without it, the class the
 pieces use). The kit settings of a seam are those of piece A.
 
 | Id | Meaning |
 |---|---|
 | `kit_seam_unmatched_vertices` | Border vertices of A on that side without a border vertex of B within `kit.tolerance`, plus the same from B's side |
 | `kit_seam_gap_max` | Largest distance in metres between the two border profiles. A profile is the outline of the piece on the plane: the edges on the plane that belong to at most one face lying in the plane. Each edge is sampled at 32 evenly spaced points and the distance to the nearest edge of the other profile is taken, from A to B and from B to A. Left out when a piece has no such edge |
-| `kit_seam_normal_angle_max_degrees` | Largest angle between the shading normals of matched border vertices. The normal of a vertex is the sum of the corner normals (smooth or flat as the mesh is shaded, custom normals included) of the faces that continue across the plane; the faces lying in the plane are hidden by the neighbour. Left out without matched vertices |
+| `kit_seam_normal_angle_max_degrees` | The shading seam: how different the shading normals at the border look. For every matched border vertex pair, each corner normal (smooth or flat as the mesh is shaded, custom normals included) of the faces of A that continue across the plane at that vertex is compared with the corner normals of B at the matched vertex, and the smallest angle counts; the same from B to A. The value is the largest of those angles. Corner normals, not averaged vertex normals, so that the triangulation of a piece does not matter: two flat walls of the same cross-section give 0, a smooth wall against a flat one gives the real difference (a box corner: 54.7 degrees). The faces lying in the plane are hidden by the neighbour. Left out without matched vertices |
 | `kit_seam_texel_density_ratio` | Texel density of A over that of B along the border: the mean of `sqrt(UV area / world area) * texture size` over the faces that touch the border edges and do not lie in the plane, weighted by world area. Left out unless both pieces have UVs and a texture size is given. It does not need `uv.texel_density`, which is a target: the ratio compares the two pieces |
 
 The sampling and the comparison of positions are exact for straight borders; the gap of a curved border is as exact
@@ -82,7 +84,7 @@ mesh without modifiers and shared by no other object. `--save` keeps the change.
 ```
 from gameart.blender import kit
 kit.measure_kit_piece(obj, [0.5, 0.25, 1.0], 0.005, "base_center", 0.005)
-kit.measure_kit_seam(obj_a, obj_b, "+x", 0.005)
+kit.measure_kit_seam(obj_a, obj_b, "+x", 0.005, rotation_degrees=90)
 kit.snap_kit_piece(obj, [0.5, 0.25, 1.0], 0.02)
 ```
 
@@ -92,5 +94,6 @@ Selection, active object and mode are restored; the checks change nothing.
 
 `tests/test_blender_kit.py` builds walls of 2 x 1 x 3 cells with deliberate defects (3 mm too wide, a border vertex
 1 cm off a line, a 2 mm dent, missing end faces, a bumped border, smooth shading, different UV scales) and compares
-every id with the number computed by hand. Not covered: pieces with rotated or sheared transforms, curved
+every id with the number computed by hand, also flat walls of different triangulation and a neighbour turned by 90
+degrees. Not covered: pieces with sheared transforms, curved
 borders, and seams of pieces of different sizes (they are aligned at the minimum corner).

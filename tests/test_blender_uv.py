@@ -130,6 +130,29 @@ def test_islands_that_do_not_fit_are_reported_and_not_shrunk(scenarios):
     assert density["big_normalized"]["texel_density_max"] == pytest.approx(DENSITY, rel=DENSITY_TOLERANCE)
     assert density["big_pack"]["fits_unit_square"] is False
     assert density["big_pack"]["scale_kept"] is True
+    assert density["big_pack"]["packer"] == "blender"  # the rectangles do not fit either: Blender's result is kept
+
+
+def test_islands_that_blender_cannot_pack_into_0_1_are_packed_as_rectangles(scenarios):
+    boxes = scenarios[1]["boxes"]
+
+    assert boxes["blender_alone"]["uv_out_of_bounds_faces"] > 0  # the operator alone leaves the premise true
+    assert boxes["pack"]["packer"] == "rectangles"
+    assert boxes["pack"]["fits_unit_square"] is True
+    assert boxes["pack"]["scale_kept"] is True
+    packed = boxes["packed"]
+    assert packed["uv_overlapping_faces"] == 0
+    assert packed["uv_out_of_bounds_faces"] == 0
+    assert packed["uv_island_min_gap_pixels"] >= PADDING - RASTER_TOLERANCE
+    assert packed["texel_density_min"] == pytest.approx(TEXTURE, rel=DENSITY_TOLERANCE)
+    assert packed["texel_density_max"] == pytest.approx(TEXTURE, rel=DENSITY_TOLERANCE)
+
+
+def test_islands_that_blender_packs_are_left_where_it_put_them(scenarios):
+    density = scenarios[1]["density"]
+
+    assert density["pack"]["packer"] == "blender"
+    assert density["pack_rescaled"]["packer"] == "blender"
 
 
 def test_the_lightmap_layer_has_no_overlaps_and_the_first_layer_is_unchanged(scenarios):

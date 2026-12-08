@@ -471,13 +471,13 @@ def add_command(commands):
     parser.add_argument("--mode", action="append", required=True,
                         help=f"Comma list of {','.join(MODES)}; may be given several times")
     parser.add_argument("--views", action="append", help=f"Comma list of {','.join(VIEWS)}; default: all")
-    parser.add_argument("--output-dir", required=True, help="Directory for the PNG files")
+    parser.add_argument("--output-dir", required=True, type=cli.path_argument, help="Directory for the PNG files")
     parser.add_argument("--size", type=int, default=DEFAULT_SIZE, help="Edge length of a picture in pixels")
     parser.add_argument("--texel-density", type=float,
                         help="Target pixels per metre; default: profile setting uv.texel_density")
     parser.add_argument("--texture-size", type=float,
                         help="Texture side in pixels; default: profile setting uv.texture_size")
-    parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
 
 

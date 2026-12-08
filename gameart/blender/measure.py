@@ -25,6 +25,7 @@ import numpy as np
 
 from gameart import profile as profiles
 from gameart.blender import cli
+from gameart.blender.asset import LEVEL_PROPERTY, asset_root, unseen_parts
 
 DECIMALS = 6  # Floats are rounded to this many decimals; the noise below it is float32 storage.
 TRANSFORM_TOLERANCE = 1e-5  # Scale and rotation count as applied when they differ from identity by less.
@@ -73,6 +74,7 @@ def measure_object(
     uv_max_samples=UV_MAX_SAMPLES,
     lightmap_layer=None,
     exclude=frozenset(),
+    as_asset=False,
 ):
     """Return the measurements of an object and its child meshes as a dict of scalars and flat lists.
 
@@ -90,8 +92,18 @@ def measure_object(
     lightmap_layer: name of a second UV layer whose overlaps and out-of-bounds faces are measured as well. Its ids
     are left out unless every measured mesh has a layer of that name.
 
+    as_asset: measure what the asset looks like and name it by its root (docs/lod-collision.md). The LOD levels
+    above 0 and the collision objects below the object are left out, so the triangles are those of level 0, and an
+    object that is a LOD level reports the name of its root as `name` and its index as `lod_level`. Without it the
+    object and everything below it is measured, as a file that holds the whole asset would be.
+
     The UV ids are left out when one of the measured meshes has no UV layer.
     """
+    name, level = obj.name, {}
+    if as_asset:
+        exclude = [*exclude, *unseen_parts(obj)]
+        if obj is not asset_root(obj):
+            name, level = asset_root(obj).name, {"lod_level": obj[LEVEL_PROPERTY]}
     left_out = {part for excluded in exclude for part in (excluded, *excluded.children_recursive)}
     descendants = [child for child in obj.children_recursive if child.type == "MESH" and child not in left_out]
     mesh_objects = ([obj] if obj.type == "MESH" else []) + descendants
@@ -114,7 +126,8 @@ def measure_object(
     transforms = [transform_applied(transformed) for transformed in [obj, *descendants]]
 
     measurements = {
-        "name": obj.name,
+        "name": name,
+        **level,
         "triangles": counts["triangles"],
         "vertices": counts["vertices"],
         "faces": counts["faces"],
@@ -651,7 +664,11 @@ def add_command(commands):
     parser.add_argument(
         "--lightmap-layer", help="UV layer measured as lightmap UV; default: uv.lightmap.layer of the profile settings"
     )
-    parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    parser.add_argument(
+        "--all-levels", action="store_true",
+        help="Measure the whole asset: the sum of all LOD levels and the collision objects; default: LOD0 only",
+    )
+    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
 
 
@@ -663,15 +680,18 @@ def _run_command(args):
     profile = profiles.load_profile(args.profile) if args.profile else None
     documents = []
     for obj in cli.select_objects(args):
-        settings = cli.load_settings(args, obj.name)
+        asset = obj.name if args.all_levels else asset_root(obj).name
+        settings = cli.load_settings(args, asset)
         lightmap_layer = args.lightmap_layer or _settings_layer(settings)
         texture_size = args.texture_size or settings.get("uv", {}).get("texture_size")
-        measurements = measure_object(obj, texture_size, lightmap_layer=lightmap_layer)
+        measurements = measure_object(
+            obj, texture_size, lightmap_layer=lightmap_layer, as_asset=not args.all_levels
+        )
         if profile is None:
-            documents.append({"asset": obj.name, "source": cli.SOURCE, "measurements": measurements})
+            documents.append({"asset": asset, "source": cli.SOURCE, "measurements": measurements})
         else:
             documents.append(
-                profiles.build_report(obj.name, cli.SOURCE, measurements, profile, args.asset_class, args.target)
+                profiles.build_report(asset, cli.SOURCE, measurements, profile, args.asset_class, args.target)
             )
     cli.write_result(documents[0] if cli.single_object(args) else documents, args.output)
     return cli.EXIT_FAILED if any(document.get("passed") is False for document in documents) else 0

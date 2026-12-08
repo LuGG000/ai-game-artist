@@ -33,7 +33,10 @@ python -m gameart blender-start
 
 `tools` prints the programs of this machine with paths and versions, whether the Blender MCP and a Unity Editor
 are running, the commands that start them, every command of the toolkit and every skill. The paths are kept in a
-machine file in the user's configuration directory (or where `GAMEART_MACHINE` points).
+machine file in the user's configuration directory (or where `GAMEART_MACHINE` points). `tools` also prints the
+command line prefix that runs `python -m gameart` from any folder (`invoke`, normally
+`uv run --project "<this folder>" python -m gameart`); plain `python -m gameart` needs a Python with the toolkit
+on its path.
 
 The repository is also a Claude Code plugin (`.claude-plugin/`): `claude plugin marketplace add <this folder>`,
 then `claude plugin install game-art@ai-game-artist`. It makes the skills and the `3d-artist` agent
@@ -81,11 +84,13 @@ it the full report. Exit codes are those of `evaluate`. The ids are listed in `d
 ## Review sheet
 
 ```
-python -m gameart review-sheet --title SM_Crate_01 --output review.html --group "Blender=blender_front.png,blender_side.png" --group "Unity=unity_front.png" [--report report.json]
+python -m gameart review-sheet --title SM_Crate_01 --output review.html --group "Blender=blender_front.png,blender_side.png" --group "Unity=unity_front.png" [--report report.json ...]
 ```
 
 Writes one self-contained HTML file (images embedded, no scripts, no external requests) with the groups side by
-side, and with `--report` the summary and the rule table, failed rules marked. It is the page for the human
+side, and with `--report` the summary and the rule table of each report, failed rules marked. `--report` may be given
+several times, and a file may hold a list of reports (as `kit-check`, `rig-pose-test` and runs on several objects
+write them); each report is labelled with its asset, source and class. It is the page for the human
 sign-off of how the asset looks.
 
 ## Measuring in Blender

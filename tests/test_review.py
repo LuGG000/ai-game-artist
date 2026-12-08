@@ -76,7 +76,7 @@ def test_sheet_is_self_contained_and_plain(tmp_path, images):
 def test_report_rows_and_summary(tmp_path, images, report):
     output = tmp_path / "sheet.html"
 
-    review.build_review_sheet("Crate", {"Blender": [images["blender_front.png"]]}, output, report)
+    review.build_review_sheet("Crate", {"Blender": [images["blender_front.png"]]}, output, [report])
 
     page = output.read_text(encoding="utf-8")
     assert "<tr class=\"fail-error\"><td>triangles</td><td>780</td><td>max 500</td><td>error</td><td>FAIL</td></tr>" in page
@@ -93,7 +93,7 @@ def test_report_text_is_escaped(tmp_path, images, report):
     report["profile"] = "<b>game</b>"
     output = tmp_path / "sheet.html"
 
-    review.build_review_sheet("Crate", {"Blender": [images["blender_front.png"]]}, output, report)
+    review.build_review_sheet("Crate", {"Blender": [images["blender_front.png"]]}, output, [report])
 
     page = output.read_text(encoding="utf-8")
     assert "<b>game</b>" not in page
@@ -126,6 +126,45 @@ def test_cli_builds_the_sheet_from_groups_and_a_report(tmp_path, images, report)
     assert exit_code == 0
     assert page.count("data:image/png;base64,") == 3
     assert "<td>triangles</td>" in page
+
+
+def test_cli_takes_several_reports_and_files_that_hold_a_list(tmp_path, images, report):
+    pose = {**report, "asset": "SK_Lamp_01|pose_a", "source": "blender", "class": "rigged_prop"}
+    other = {**report, "asset": "SK_Lamp_01|pose_b", "source": "blender", "class": "rigged_prop"}
+    list_file, single_file = tmp_path / "poses.json", tmp_path / "report.json"
+    list_file.write_text(json.dumps([pose, other]), encoding="utf-8")
+    single_file.write_text(json.dumps(report), encoding="utf-8")
+    output = tmp_path / "sheet.html"
+
+    exit_code = cli.main(
+        [
+            "review-sheet", "--title", "SK_Lamp_01", "--output", str(output),
+            "--group", f"Blender={images['blender_front.png']}", "--report", str(list_file), "--report", str(single_file),
+        ]
+    )
+
+    page = output.read_text(encoding="utf-8")
+    assert exit_code == 0
+    assert page.count("<td>triangles</td>") == 3
+    for heading in ("SK_Lamp_01|pose_a | blender | rigged_prop", "SK_Lamp_01|pose_b | blender | rigged_prop",
+                    "SM_Crate_01 | gltf | prop"):
+        assert f"<h2>{heading}</h2>" in page
+
+
+def test_cli_names_a_file_that_is_not_a_report(tmp_path, images, capsys):
+    measurements = tmp_path / "measurements.json"
+    measurements.write_text(json.dumps({"asset": "SM_Crate_01", "measurements": {"triangles": 780}}), encoding="utf-8")
+
+    exit_code = cli.main(
+        [
+            "review-sheet", "--title", "Crate", "--output", str(tmp_path / "sheet.html"),
+            "--group", f"Blender={images['blender_front.png']}", "--report", str(measurements),
+        ]
+    )
+
+    assert exit_code == 2
+    error = capsys.readouterr().err
+    assert str(measurements) in error and "not a report" in error
 
 
 def test_cli_rejects_a_malformed_group(tmp_path, capsys):

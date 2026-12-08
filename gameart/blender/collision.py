@@ -26,9 +26,9 @@ from mathutils.bvhtree import BVHTree
 
 from gameart import profile as profiles
 from gameart.blender import cli, lod
+from gameart.blender.asset import COLLISION_PROPERTY
 from gameart.blender.measure import DECIMALS, measure_object
 
-COLLISION_PROPERTY = "gameart_collision"
 KINDS = ("box", "convex_hull", "decimated_hull")
 HULL_ATTEMPTS = 8  # A decimated hull is made again with a corrected ratio at most this often; a bound on work.
 DISTANCE_MAX_SAMPLES = 200_000  # More samples than this are thinned out evenly; a bound on the time of the query.
@@ -235,7 +235,7 @@ def add_command(commands):
     cli.add_profile_arguments(parser)
     cli.add_setting_arguments(parser)
     cli.add_save_argument(parser)
-    parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
 
 

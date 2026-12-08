@@ -29,9 +29,9 @@ from mathutils import Matrix
 
 from gameart import profile as profiles
 from gameart.blender import cli
+from gameart.blender.asset import LEVEL_PROPERTY, asset_root, level_objects
 from gameart.blender.measure import DECIMALS, measure_object
 
-LEVEL_PROPERTY = "gameart_lod_level"
 PRESERVE_OPTIONS = ("preserve_uv_seams", "preserve_sharp", "preserve_boundaries")
 # Method -> (decimate type of the modifier, keys that can set the target of a level, preserve options it honours).
 METHODS = {
@@ -39,18 +39,6 @@ METHODS = {
     "planar": ("DISSOLVE", ("angle",), PRESERVE_OPTIONS),
     "unsubdivide": ("UNSUBDIV", ("iterations",), ()),
 }
-
-
-def level_objects(root):
-    """{index: object} of the children of root that carry the level property."""
-    return {child[LEVEL_PROPERTY]: child for child in root.children if LEVEL_PROPERTY in child}
-
-
-def asset_root(obj):
-    """The root of the asset an object belongs to: the parent of a level, otherwise the object itself."""
-    if LEVEL_PROPERTY in obj and obj.parent is not None:
-        return obj.parent
-    return obj
 
 
 def build_lods(obj, levels, method, preserve, name_pattern):
@@ -279,7 +267,7 @@ def add_command(commands):
     cli.add_profile_arguments(parser)
     cli.add_setting_arguments(parser)
     cli.add_save_argument(parser)
-    parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
 
 

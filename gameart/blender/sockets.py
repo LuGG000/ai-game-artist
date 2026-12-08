@@ -60,7 +60,7 @@ def add_command(commands):
     parser.add_argument("--pattern", help="Glob on the socket names; default: sockets.pattern")
     cli.add_profile_arguments(parser)
     cli.add_setting_arguments(parser)
-    parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
 
 

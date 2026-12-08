@@ -20,7 +20,6 @@ import argparse
 import json
 import math
 from contextlib import contextmanager
-from pathlib import Path
 
 import bpy
 import numpy as np
@@ -29,6 +28,8 @@ from gameart import profile as profiles
 from gameart.blender import cli, measure
 
 SCALE_TOLERANCE = 1e-4  # Island scales that differ by a smaller fraction count as unchanged.
+PACK_EPSILON = 1e-9  # UV units; a rectangle that is this far from fitting a free space still fits (float noise).
+PACKER_BLENDER, PACKER_RECTANGLES = "blender", "rectangles"
 PACK_UDIM_SOURCE = "ACTIVE_UDIM"  # Pack into the tile of the active image, which is 0..1 without an image.
 PACK_MARGIN_METHOD = "ADD"  # The margin is the distance between islands in UV units, not a share of the island size.
 PACK_ROTATE_METHOD = "CARDINAL"  # Islands may only turn by multiples of 90 degrees, so their texels stay aligned.
@@ -300,17 +301,120 @@ def _pack(obj, padding_pixels, texture_size, rotate, scale):
         )
 
 
+def _inside_unit_square(uv):
+    return bool(((uv >= -measure.UV_BOUNDS_TOLERANCE) & (uv <= 1.0 + measure.UV_BOUNDS_TOLERANCE)).all())
+
+
+def _pack_rectangles(sizes, side, rotate):
+    """Place rectangles of the sizes (width, height) without overlap in a square of the given side.
+
+    MaxRects with the best short side fit. The rectangles are tried by falling area, longest side, width and height,
+    in that order of attempts, ties by their index, and the first order that places all of them wins, so the result
+    is the same on every run. Returns the lower left corner and whether the rectangle is turned by 90 degrees for
+    each, or None when no order fits them.
+    """
+    for key in (sizes.prod(axis=1), sizes.max(axis=1), sizes[:, 0], sizes[:, 1]):
+        order = np.lexsort((np.arange(len(sizes)), -key))
+        placed = _place_rectangles(sizes, order, side, rotate)
+        if placed is not None:
+            return placed
+    return None
+
+
+def _place_rectangles(sizes, order, side, rotate):
+    free = [(0.0, 0.0, side, side)]  # x, y, width, height of the free rectangles; they may overlap
+    placed = [None] * len(sizes)
+    for index in order:
+        best = None
+        for x, y, free_width, free_height in free:
+            for turned in (False, True) if rotate else (False,):
+                width, height = sizes[index][::-1] if turned else sizes[index]
+                if width <= free_width + PACK_EPSILON and height <= free_height + PACK_EPSILON:
+                    left_over = (free_width - width, free_height - height)
+                    score = (min(left_over), max(left_over), y, x)
+                    if best is None or score < best[0]:
+                        best = (score, x, y, width, height, turned)
+        if best is None:
+            return None
+        _, x, y, width, height, turned = best
+        placed[index] = (x, y, turned)
+        free = _without_contained(
+            [piece for rectangle in free for piece in _cut(rectangle, x, y, width, height)]
+        )
+    return placed
+
+
+def _cut(rectangle, x, y, width, height):
+    """What is left of a free rectangle when the rectangle x, y, width, height is taken out of it."""
+    left, bottom, free_width, free_height = rectangle
+    if (x >= left + free_width - PACK_EPSILON or x + width <= left + PACK_EPSILON
+            or y >= bottom + free_height - PACK_EPSILON or y + height <= bottom + PACK_EPSILON):
+        return [rectangle]
+    pieces = []
+    if x > left:
+        pieces.append((left, bottom, x - left, free_height))
+    if x + width < left + free_width:
+        pieces.append((x + width, bottom, left + free_width - x - width, free_height))
+    if y > bottom:
+        pieces.append((left, bottom, free_width, y - bottom))
+    if y + height < bottom + free_height:
+        pieces.append((left, y + height, free_width, bottom + free_height - y - height))
+    return pieces
+
+
+def _without_contained(rectangles):
+    """The rectangles that no other rectangle contains; of two that contain each other the first stays."""
+    return [
+        inner for index, inner in enumerate(rectangles)
+        if not any(
+            other != index and _contains(outer, inner) and (other < index or not _contains(inner, outer))
+            for other, outer in enumerate(rectangles)
+        )
+    ]
+
+
+def _contains(outer, inner):
+    return (
+        outer[0] <= inner[0] + PACK_EPSILON and outer[1] <= inner[1] + PACK_EPSILON
+        and outer[0] + outer[2] >= inner[0] + inner[2] - PACK_EPSILON
+        and outer[1] + outer[3] >= inner[1] + inner[3] - PACK_EPSILON
+    )
+
+
+def _pack_boxes(uv, island_of_corner, islands, padding, rotate):
+    """The UV coordinates with every island moved, and turned by 90 degrees when it helps and rotate is set, so that
+    the bounding boxes of the islands, each with the padding on two sides, fit 0..1; None when they do not fit.
+
+    The islands keep their size. Their boxes are packed, not their shapes, so the room around an island that is
+    not a rectangle is lost.
+    """
+    lowest, highest = _island_boxes(uv, island_of_corner, islands)
+    size = highest - lowest
+    placed = _pack_rectangles(size + padding, 1.0 - padding, rotate)
+    if placed is None:
+        return None
+    origin = np.array([(x + padding, y + padding) for x, y, _ in placed])
+    turned = np.array([turned for _, _, turned in placed])[island_of_corner]
+    relative = uv - lowest[island_of_corner]
+    turned_relative = np.stack([size[island_of_corner, 1] - relative[:, 1], relative[:, 0]], axis=1)
+    return np.where(turned[:, None], turned_relative, relative) + origin[island_of_corner]
+
+
 def pack(obj, padding_pixels, texture_size, rotate, keep_scale):
     """Pack the islands of the active UV layer into 0..1 with padding_pixels between them and to the border.
 
     The padding is measured at a texture of texture_size pixels. rotate lets islands turn by multiples of 90
-    degrees. keep_scale packs without changing the size of any island, which a density set before needs; the
-    islands then do not fit when they are too large, and stay partly outside 0..1.
+    degrees. keep_scale packs without changing the size of any island, which a density set before needs. Blender's
+    pack operator does that, but it can leave islands outside 0..1 that fit. When it does, the bounding boxes of the
+    islands are packed as rectangles instead (_pack_boxes), which wastes the room around islands that are not
+    rectangles but finds a fit more often. When neither fits, the islands do not fit, and the result is Blender's,
+    with some islands partly outside 0..1.
 
     Returns the island count, coverage (the sum of the UV areas of the faces, which is the covered part of 0..1
-    when nothing overlaps), whether every UV lies inside 0..1 and whether the islands kept their scale: scale_kept
-    is measured as the largest change of an island's density (island_scale_change), so it is false when the
-    packing resized islands against the request or when keep_scale was not asked for.
+    when nothing overlaps), whether every UV lies inside 0..1, which packer made the layout (`blender` or
+    `rectangles`) and whether the islands kept their scale: scale_kept is measured as the largest change of an
+    island's density (island_scale_change), so it is false when the packing resized islands against the request or
+    when keep_scale was not asked for.
     """
     _check_positive(texture_size=texture_size)
     if padding_pixels < 0:
@@ -325,16 +429,24 @@ def pack(obj, padding_pixels, texture_size, rotate, keep_scale):
 
         _pack(obj, padding_pixels, texture_size, rotate, scale=not keep_scale)
 
-        uv = _read(_active_layer(obj).uv, "vector", np.float32, 2).astype(np.float64)
-        uv_area, _ = _face_areas(obj, mesh, uv)
+        packer = PACKER_BLENDER
+        packed = _read(_active_layer(obj).uv, "vector", np.float32, 2).astype(np.float64)
+        if keep_scale and not _inside_unit_square(packed):
+            island_of_corner = island_of_face[_corner_faces(mesh)]
+            boxes = _pack_boxes(uv, island_of_corner, islands, padding_pixels / texture_size, rotate)
+            if boxes is not None:
+                _active_layer(obj).uv.foreach_set("vector", boxes.astype(np.float32).ravel())
+                mesh.update()
+                packer, packed = PACKER_RECTANGLES, boxes.astype(np.float32).astype(np.float64)
+
+        uv_area, _ = _face_areas(obj, mesh, packed)
         after = _island_densities(uv_area, world_area, island_of_face, islands, texture_size)[0]
         change = float(np.abs(after[measurable] / before[measurable] - 1.0).max(initial=0.0))
         return {
             "islands": islands,
             "coverage": round(float(uv_area.sum()), measure.DECIMALS),
-            "fits_unit_square": bool(
-                ((uv >= -measure.UV_BOUNDS_TOLERANCE) & (uv <= 1.0 + measure.UV_BOUNDS_TOLERANCE)).all()
-            ),
+            "fits_unit_square": _inside_unit_square(packed),
+            "packer": packer,
             "scale_kept": change <= SCALE_TOLERANCE,
             "island_scale_change": round(change, measure.DECIMALS),
         }
@@ -476,8 +588,10 @@ def add_command(commands):
     cli.add_object_arguments(parser)
     cli.add_profile_arguments(parser)
     parser.add_argument("--steps", required=True, help=f"Comma-separated steps, run in this order: {', '.join(STEPS)}")
-    parser.add_argument("--save", help="Save the changed file here; without it the file is not written")
-    parser.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    parser.add_argument(
+        "--save", type=cli.path_argument, help="Save the changed file here; without it the file is not written"
+    )
+    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     for option, kind, key in _VALUES:
         if kind is bool:
             parser.add_argument(f"--{option}", action=argparse.BooleanOptionalAction, help=f"Setting {key}")
@@ -581,6 +695,6 @@ def _run_command(args):
         )
         documents.append({"asset": obj.name, "source": cli.SOURCE, "steps": results, "measurements": measurements})
     if args.save:
-        bpy.ops.wm.save_as_mainfile(filepath=str(Path(args.save).resolve()))
+        bpy.ops.wm.save_as_mainfile(filepath=args.save)
     cli.write_result(documents[0] if cli.single_object(args) else documents, args.output)
     return 0

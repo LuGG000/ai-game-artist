@@ -208,7 +208,7 @@ def _image_argument(text):
         raise argparse.ArgumentTypeError(
             f"expected VIEW=PATH with VIEW one of {list(capture.AXIS_VIEWS)}, got '{text}'"
         )
-    return view, path
+    return view, cli.path_argument(path)
 
 
 def _add_image_argument(parser):
@@ -230,8 +230,8 @@ def add_command(commands):
     _add_image_argument(setup)
     setup.add_argument("--height", type=float, help="Height of the images in metres; default: the bounds of --object")
     setup.add_argument("--object", help="Object whose bounds give the size and place of the images")
-    setup.add_argument("--save-as", help="Save the file with the references to this path")
-    setup.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    setup.add_argument("--save-as", type=cli.path_argument, help="Save the file with the references to this path")
+    setup.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     setup.set_defaults(run=_run_setup)
 
     compare = commands.add_parser(
@@ -241,9 +241,11 @@ def add_command(commands):
     _add_image_argument(compare)
     compare.add_argument("--background-tolerance", type=float, default=BACKGROUND_TOLERANCE,
                          help="Largest channel difference (0..1) from the corner colour that counts as background")
-    compare.add_argument("--output-dir", help="Directory for the overlay PNGs <object>_silhouette_<view>.png")
+    compare.add_argument(
+        "--output-dir", type=cli.path_argument, help="Directory for the overlay PNGs <object>_silhouette_<view>.png"
+    )
     cli.add_profile_arguments(compare)
-    compare.add_argument("--output", help="JSON file to write; default: one line on stdout")
+    compare.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     compare.set_defaults(run=_run_compare)
 
 
