@@ -68,7 +68,8 @@ python -m gameart signoff --profile P --asset NAME --critique critique.json --re
 Give it the final report of every source (`review.sources`): the Blender measure, the texture check, the export,
 the glTF report, the engine report. Exit code 0 means every source has a passed report, every rule was measured
 by at least one of them, and the last round of every stage answers every question; 1 lists what is missing under
-`problems`. A rule that no report measured is not checked: run the command that measures it, do not drop it. Report an asset as finished only
+`problems`. A rule that no report measured is not checked: run the command that measures it, do not drop it.
+For a rigged asset add `--part <mesh object>`: the mesh below the armature has its reports under its own name. Report an asset as finished only
 with exit code 0, and name the accepted points.
 
 ## Rules

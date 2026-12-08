@@ -102,5 +102,8 @@ It prints a document and exits with 0 (signed off) or 1 (something is missing, l
   question of the checklist with `pass` or `accepted`, each with a note; with `review.independent` true that
   round must be an independent one.
 
-`accepted` lists the points a person accepted. Reports of other assets in the given files are ignored. An unknown
+`accepted` lists the points a person accepted. Reports of other assets in the given files are ignored. A rigged
+asset has reports under two names, the armature root and its mesh: name the mesh with `--part <object>`, and its
+reports, including those of `rig-pose-test` (`<mesh>|<pose>`), count for the asset. `reports` says how many were
+counted. An unknown
 verdict, a critique file of another asset or a missing review setting is exit code 2.

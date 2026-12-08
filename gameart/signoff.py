@@ -129,10 +129,19 @@ def _source_result(source, reports):
     return result
 
 
-def check(asset, profile, critique, reports, class_name=None, target=None):
-    """The sign-off document of an asset; `signed_off` is true when nothing is missing."""
+def _belongs(report, names):
+    """A report is the asset's when it is about the asset or one of its named parts, also in a test pose."""
+    subject = str(report.get("asset", "")).split("|")[0]  # rig-pose-test reports are named "<mesh>|<pose>"
+    return subject in names
+
+
+def check(asset, profile, critique, reports, class_name=None, target=None, parts=()):
+    """The sign-off document of an asset; `signed_off` is true when nothing is missing.
+
+    parts: objects of the asset that have reports under their own name, such as the mesh below an armature.
+    """
     class_name, checklist, stages, sources, independent = _review_settings(profile, asset, class_name, target)
-    own = [report for report in reports if report.get("asset") == asset]
+    own = [report for report in reports if _belongs(report, {asset, *parts})]
     source_results = [
         _source_result(source, [report for report in own if report.get("source") == source]) for source in sources
     ]
@@ -147,6 +156,8 @@ def check(asset, profile, critique, reports, class_name=None, target=None):
     problems += [f"Rule '{rule}' was measured by none of the reports" for rule in unmeasured]
     return {
         "asset": asset,
+        "parts": list(parts),
+        "reports": len(own),
         "profile": profile.get("name"),
         "class": class_name,
         "sources": source_results,
@@ -184,7 +195,7 @@ def _run_signoff(args):
         raise SignoffError(f"Critique file '{args.critique}' does not exist; add a round with `critique`")
     document = check(
         args.asset, profile, load_critique(args.critique, args.asset), review.load_reports(args.report),
-        args.asset_class, args.target,
+        args.asset_class, args.target, args.part,
     )
     text = json.dumps(document, indent=2) + "\n"
     if args.output:
@@ -220,6 +231,10 @@ def add_commands(commands, add_parser, add_profile_arguments):
     signoff.add_argument("--critique", required=True, help="Critique file of the asset")
     signoff.add_argument(
         "--report", action="append", default=[], help="Report JSON (one report or a list); repeat for more"
+    )
+    signoff.add_argument(
+        "--part", action="append", default=[],
+        help="An object of the asset whose reports carry its own name, e.g. the mesh below an armature; repeat",
     )
     signoff.add_argument("--output", help="Write the JSON here instead of to stdout")
     add_profile_arguments(signoff)

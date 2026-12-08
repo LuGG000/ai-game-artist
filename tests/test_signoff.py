@@ -102,6 +102,23 @@ def test_a_game_that_asks_for_an_independent_review_needs_it_in_the_last_round_o
     assert signoff.check(ASSET, profile(), by_builder, reports)["signed_off"] is True
 
 
+def test_reports_of_a_named_part_and_of_its_test_poses_count_for_the_asset(tmp_path):
+    rounds = critique(answered(tmp_path, "blender"), answered(tmp_path, "engine"))
+    reports = [
+        report("blender", asset="SM_Crate_01_Mesh"), report("blender", asset="SM_Crate_01_Mesh|arm_raise"),
+        report("gltf"), report("blender", passed=False, asset="SM_Other_01"),
+    ]
+
+    without = signoff.check(ASSET, profile(), rounds, reports)
+    with_part = signoff.check(ASSET, profile(), rounds, reports, parts=["SM_Crate_01_Mesh"])
+
+    assert "No report from source 'blender' for this asset" in without["problems"]
+    assert with_part["signed_off"] is True
+    assert with_part["reports"] == 3
+    failed_pose = [*reports, report("blender", passed=False, asset="SM_Crate_01_Mesh|leg_raise")]
+    assert signoff.check(ASSET, profile(), rounds, failed_pose, parts=["SM_Crate_01_Mesh"])["signed_off"] is False
+
+
 def test_a_stage_without_a_round_blocks_the_sign_off(tmp_path):
     rounds = critique(answered(tmp_path, "blender"))
 
