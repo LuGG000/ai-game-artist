@@ -31,7 +31,7 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `scale_applied` | boolean | The object scale is 1 on every axis; with child meshes, for all of them | blender |
 | `rotation_applied` | boolean | The object has no rotation; with child meshes, for all of them | blender |
 | `scale_x`, `scale_y`, `scale_z` | number | Object scale on one axis; negative when mirrored | blender |
-| `bounds_x`, `bounds_y`, `bounds_z` | number | Size of the world-space bounding box on one axis, in the axes of the source (Blender: Z is up; glTF and Unity: Y is up). In Unity: renderer bounds of an instance at the origin | blender, gltf, unity |
+| `bounds_x`, `bounds_y`, `bounds_z` | number | Size of the world-space bounding box on one axis, in the axes of the source (Blender: Z is up; glTF and Unity: Y is up). In Unity: renderer bounds of an instance at the origin; a skinned mesh is measured by its vertices in the pose it stands in, because its renderer bounds are widened to hold every animation | blender, gltf, unity |
 | `bounds_max` | number | Largest side of the bounding box | blender, gltf, unity |
 | `pivot_to_lowest_point` | number | Height of the lowest point above the origin; negative when the lowest point is below it (glTF: relative to the origin of the single root node) | blender, gltf, unity |
 | `pivot_to_center_xy` | number | Horizontal distance from the origin to the centre of the bounding box (Z is up) | blender |

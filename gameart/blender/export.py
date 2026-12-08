@@ -91,7 +91,8 @@ def verify_export(root, path, settings):
     be equal. Vertex counts are only reported, because seams split vertices. The temporary scene and
     everything it imported are removed again.
 
-    A skinned asset is measured in the rest pose when `export.rest_position` is set, and a glTF also gets the
+    A skinned asset is measured in the rest pose when `export.rest_position` is set, the source and the file
+    that is read back alike, also when the file holds animations. A glTF also gets the
     checks `skins` and `joints` (the armatures, and their bones or only their deform bones, against the skins and
     joints of the file) and, without `export.animations`, `animations` equal to 0.
 
@@ -128,7 +129,8 @@ def verify_export(root, path, settings):
         if len(roots) != 1:
             _compare(checks, "blender", "top_level_objects", 1, len(roots))
         else:
-            with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
+            # A file with animations comes back posed by one of them; it is measured as the source was.
+            with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0]),                     _rest_pose(list(scene.objects), options):
                 imported = measure_object(roots[0])
             blender_size = _swap_y_z(_sizes(source)) if gltf_format and not y_up else _sizes(source)
             _compare(checks, "blender", "triangles", source["triangles"], imported["triangles"])

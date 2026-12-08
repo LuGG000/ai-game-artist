@@ -75,7 +75,9 @@ Compared: triangles, material count, material names, the bounding box size per a
 `BOUNDS_TOLERANCE`, 0.1 mm, because files store float32), `pivot_to_lowest_point`, and the UV layers. Vertex
 counts are reported and not judged, since seams split vertices.
 
-For a skinned asset the source is measured in rest pose when `export.rest_position` is true, and a glTF gets two
+For a skinned asset the source is measured in rest pose when `export.rest_position` is true, and so is the file
+that is read back, which matters when it holds animations (Blender poses an imported armature by one of them).
+A glTF gets two
 more checks from `gameart.gltf.read_gltf`: `skins` (one per armature) and `joints` (the deform bones of the
 armatures, or all bones without `export.deform_bones_only`). Without `export.animations` the file must hold no
 animation (`animations` equal to 0). A mesh with no weights is not skinned by the exporter, so `skins` fails for it.
@@ -101,9 +103,10 @@ Verified by tests: GLB and GLTF_SEPARATE export with the Unity example, evaluate
 collections, batch export, the axis conversion in both directions, the failure of a wrong export, and FBX with
 axes `-Z`/`Y`, scale 1 and unit scale applied, re-imported with the same axes; skinned assets: a two-bone arm, a rig
 with a non-deforming root with and without `export.deform_bones_only`, a bent armature (exported in rest pose) and a
-generated Rigify rig (160 joints, glTF-Validator without errors).
+generated Rigify rig (160 joints, glTF-Validator without errors). An arm with two actions exported with
+`export.animations` true: both animations in the file, every check equal. Seen once by hand and not covered by a
+test: a figure with 19 bones and two clips imported into Unity with both clips at their lengths.
 
 Not verified: FBX in Unity itself (only the Blender round trip), FBX with another scale, `WEBP` and `NONE` image
-formats, vertex colours with real colour data, animated assets (`export.animations` true), skinned FBX (refused),
-skinned assets in Unity, objects with shape keys, and a scene unit scale other than 1 (it shows up as a failed
+formats, vertex colours with real colour data, skinned FBX (refused), objects with shape keys, and a scene unit scale other than 1 (it shows up as a failed
 comparison).
