@@ -22,7 +22,9 @@ look of its own. Do not invent one: take it from references or from the user.
    "friendly look". Give colours as sRGB values and proportions as rough shares. State what to avoid.
 4. Name it in the profile: `"documents": { "style_guide": "style-guide.md" }`.
 5. Turn the guide's check into the review checklist of the profile, `settings.review.checklist`: an object of
-   short id to one question each, answerable with yes or no from a picture. Add `review.stages` (where pictures are
+   short id to one question each, answerable with yes or no from a picture. Ask only what can be answered with
+   what the game has: a question that compares with a reference picture belongs in the list only when the
+   `reference/` folder holds one, otherwise a strict reviewer has to fail it. Add `review.stages` (where pictures are
    looked at, for example `["blender", "engine"]`) and `review.sources` (whose reports must pass, for example
    `["blender", "gltf", "unity"]`) and `review.independent` (whether a reviewer who did not build the asset has to
    answer the checklist). The user decides these; `docs/review.md` describes them.
