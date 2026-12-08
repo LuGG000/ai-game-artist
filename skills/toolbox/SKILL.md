@@ -60,6 +60,7 @@ MCP servers in a running session.
 | Write the game's style guide and review checklist | `style-guide` |
 | Model a hard-surface object cleanly | `model-shapes` |
 | Critique an asset from pictures, sign it off | `critique-asset` |
+| Shaded review pictures, with something for metal to reflect | `run.py look`, `unity command art review --environment studio` |
 | Measure the colour shares of the visible surface against the game's palette | `run.py palette`, `docs/palette.md` |
 | Check a mesh with numbers | `validate-asset` |
 | See defects in pictures, compare with a reference | `diagnose-asset-pictures` |
@@ -82,6 +83,8 @@ MCP servers in a running session.
   says anything, ask; do not assume a style such as low poly.
 - Engines: the tools up to the exported and verified file work for any engine. Commands inside an engine exist
   for Unity only.
+- Two agents come with the toolkit: `3d-artist` builds an asset, `asset-reviewer` judges an asset it did not
+  build. A game can ask for the second one (`review.independent`).
 - An asset is finished when `python -m gameart signoff` exits with 0: every source has a passed report and the
   game's review checklist is answered from pictures for every stage (`critique-asset`).
 - What the tools cannot do: sculpt organic shapes by brush, paint textures by hand, author animation clips,

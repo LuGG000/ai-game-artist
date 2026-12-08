@@ -28,13 +28,16 @@ def _review_settings(profile, asset, class_name, target):
     checklist = profiles.require_setting(settings, "review", "checklist")
     stages = profiles.require_setting(settings, "review", "stages")
     sources = profiles.require_setting(settings, "review", "sources")
+    independent = profiles.require_setting(settings, "review", "independent")
+    if not isinstance(independent, bool):
+        raise profiles.ProfileError("Setting 'review.independent' must be true or false")
     questions = checklist.values() if isinstance(checklist, dict) else ()
     if not questions or not all(isinstance(question, str) for question in questions):
         raise profiles.ProfileError("Setting 'review.checklist' must be an object of id -> question with an entry")
     for name, value in (("stages", stages), ("sources", sources)):
         if not isinstance(value, list) or not all(isinstance(entry, str) for entry in value):
             raise profiles.ProfileError(f"Setting 'review.{name}' must be a list of names")
-    return class_name, checklist, stages, sources
+    return class_name, checklist, stages, sources, independent
 
 
 def load_critique(path, asset):
@@ -53,8 +56,11 @@ def load_critique(path, asset):
     return document
 
 
-def add_round(document, stage, pictures, checklist, stages):
-    """Append a round with one unanswered point per question of the checklist and return it."""
+def add_round(document, stage, pictures, checklist, stages, independent=False):
+    """Append a round with one unanswered point per question of the checklist and return it.
+
+    independent: the round is answered by a reviewer who did not build the asset.
+    """
     if stage not in stages:
         raise SignoffError(f"Stage '{stage}' is not one of the game's stages {stages} (review.stages)")
     missing = [str(picture) for picture in pictures if not Path(picture).is_file()]
@@ -64,6 +70,7 @@ def add_round(document, stage, pictures, checklist, stages):
         raise SignoffError("A critique round needs at least one picture that was looked at")
     entry = {
         "stage": stage,
+        "independent": independent,
         "pictures": [str(Path(picture).resolve()) for picture in pictures],
         "points": {
             point: {"question": question, "verdict": OPEN, "note": ""} for point, question in checklist.items()
@@ -74,12 +81,17 @@ def add_round(document, stage, pictures, checklist, stages):
     return entry
 
 
-def _stage_result(stage, rounds, checklist):
+def _stage_result(stage, rounds, checklist, independent):
     result = {"stage": stage, "rounds": len(rounds), "open": [], "accepted": [], "problems": []}
     if not rounds:
         result["problems"].append(f"Stage '{stage}' has no critique round")
         return result
     last = rounds[-1]
+    if independent and last.get("independent") is not True:
+        result["problems"].append(
+            f"The last round of stage '{stage}' was answered by the builder; the game asks for a reviewer who "
+            "did not build the asset (review.independent)"
+        )
     pictures = last.get("pictures") or []
     if not pictures:
         result["problems"].append(f"The last round of stage '{stage}' names no picture")
@@ -119,13 +131,15 @@ def _source_result(source, reports):
 
 def check(asset, profile, critique, reports, class_name=None, target=None):
     """The sign-off document of an asset; `signed_off` is true when nothing is missing."""
-    class_name, checklist, stages, sources = _review_settings(profile, asset, class_name, target)
+    class_name, checklist, stages, sources, independent = _review_settings(profile, asset, class_name, target)
     own = [report for report in reports if report.get("asset") == asset]
     source_results = [
         _source_result(source, [report for report in own if report.get("source") == source]) for source in sources
     ]
     stage_results = [
-        _stage_result(stage, [entry for entry in critique["rounds"] if entry.get("stage") == stage], checklist)
+        _stage_result(
+            stage, [entry for entry in critique["rounds"] if entry.get("stage") == stage], checklist, independent
+        )
         for stage in stages
     ]
     unmeasured = [rule["id"] for rule in profiles.combine_reports(own) if rule["status"] == "not_measured"]
@@ -156,9 +170,9 @@ def _write(document, path):
 
 def _run_critique(args):
     profile = _load_profile(args)
-    _, checklist, stages, _ = _review_settings(profile, args.asset, args.asset_class, args.target)
+    _, checklist, stages, _, _ = _review_settings(profile, args.asset, args.asset_class, args.target)
     document = load_critique(args.file, args.asset)
-    add_round(document, args.stage, args.picture, checklist, stages)
+    add_round(document, args.stage, args.picture, checklist, stages, args.independent)
     _write(document, args.file)
     print(f"Round {len(document['rounds'])} added to {args.file}: answer its {len(checklist)} point(s)")
     return 0
@@ -191,6 +205,10 @@ def add_commands(commands, add_parser, add_profile_arguments):
         "--picture", action="append", default=[], help="A picture that was looked at; repeat for more"
     )
     critique.add_argument("--file", required=True, help="Critique file of the asset (JSON); created when missing")
+    critique.add_argument(
+        "--independent", action="store_true",
+        help="The round is answered by a reviewer who did not build the asset",
+    )
     add_profile_arguments(critique)
     critique.set_defaults(run=_run_critique)
 

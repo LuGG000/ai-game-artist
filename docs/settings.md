@@ -128,6 +128,7 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `review.checklist` | object | Short id to one question a picture answers with yes or no; the questions of the game's style guide. `docs/review.md` | `critique`, `signoff` |
 | `review.stages` | list of strings | Where pictures are looked at, e.g. `blender`, `engine`; every stage needs a critique round | `critique`, `signoff` |
 | `review.sources` | list of strings | The `source` of the reports that must have passed, e.g. `blender`, `gltf`, `unity` | `signoff` |
+| `review.independent` | boolean | Whether the last critique round of every stage must come from a reviewer who did not build the asset | `signoff` |
 | `textures.metallic.mid_low`, `textures.metallic.mid_high` | number, 0 to 1 | Metallic values strictly between them are mid values; both are needed for `mid_fraction` and `binary_fraction` | texture-check (`--metallic-mid-low`, `--metallic-mid-high`) |
 | `textures.ao.dark_below` | number, 0 to 1 | Occlusion below this is dark; needed for `dark_fraction` | texture-check (`--ao-dark-below`) |
 | `textures.emission.lit_above` | number, 0 to 1 | Emission above this is lit; needed for `lit_fraction` | texture-check (`--emission-lit-above`) |

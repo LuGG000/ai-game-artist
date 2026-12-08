@@ -24,7 +24,8 @@ look of its own. Do not invent one: take it from references or from the user.
 5. Turn the guide's check into the review checklist of the profile, `settings.review.checklist`: an object of
    short id to one question each, answerable with yes or no from a picture. Add `review.stages` (where pictures are
    looked at, for example `["blender", "engine"]`) and `review.sources` (whose reports must pass, for example
-   `["blender", "gltf", "unity"]`). The user decides these; `docs/review.md` describes them.
+   `["blender", "gltf", "unity"]`) and `review.independent` (whether a reviewer who did not build the asset has to
+   answer the checklist). The user decides these; `docs/review.md` describes them.
 6. Put what can be measured into rules instead of words (`studio-rules` skill, "What goes where"): a roughness
    range, a texture size. Put the palette into `settings.style.palette` with `style.palette_tolerance` and
    `style.palette_views`, and the shares the guide states into rules on `palette_share_<name>` and

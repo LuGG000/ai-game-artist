@@ -14,6 +14,7 @@ target, overrides), so a character class can have other questions than a prop cl
 | `review.checklist` | object | Short id -> one question a picture answers with yes or no. The questions of the game's style guide |
 | `review.stages` | list of strings | Where pictures are looked at, in free names, e.g. `["blender", "engine"]`. Every stage needs a critique round |
 | `review.sources` | list of strings | The `source` of the reports that must have passed, e.g. `["blender", "gltf", "unity"]` |
+| `review.independent` | boolean | True: the last round of every stage must come from a reviewer who did not build the asset (`critique --independent`, agent `asset-reviewer`). False: the builder's own round counts |
 
 ```json
 "settings": {
@@ -23,10 +24,26 @@ target, overrides), so a character class can have other questions than a prop cl
       "accent": "Is the accent colour limited to a stripe and small parts?"
     },
     "stages": ["blender", "engine"],
-    "sources": ["blender", "gltf", "unity"]
+    "sources": ["blender", "gltf", "unity"],
+    "independent": true
   }
 }
 ```
+
+## Review pictures
+
+A critique needs pictures of the look, not of the mesh. Two commands render an asset alone in a fixed photo rig,
+with its own materials, two lights that turn with the camera and a grey background:
+
+```
+blender --background --factory-startup asset.blend --python gameart/blender/run.py -- look --object SM_Crate_01 --environment studio --output-dir pictures
+unity command art review --asset Assets/Art/Crate/SM_Crate_01.prefab --output-dir pictures/unity --environment studio
+```
+
+`--environment` says what the asset can reflect: `flat` is even light with nothing to reflect, so metal and
+glossy paint look grey; `studio` is a grey sky with a bright band at the horizon and a dark ground, the same in
+both commands. The Blender command leaves out the LOD levels above 0 and the collision objects and names its
+files `<asset>_look_<view>.png`. The rig is how the asset is photographed, not how the game lights it.
 
 ## The critique file
 
@@ -42,6 +59,7 @@ python -m gameart critique --profile art-profile.json --asset SM_Crate_01 --stag
   "rounds": [
     {
       "stage": "blender",
+      "independent": false,
       "pictures": ["C:/work/front.png", "C:/work/side.png"],
       "points": {
         "silhouette": { "question": "Is the silhouette one clear, chunky shape?", "verdict": "fail", "note": "front.png: the feet vanish under the body" },
@@ -59,6 +77,8 @@ python -m gameart critique --profile art-profile.json --asset SM_Crate_01 --stag
 - `pictures`: pictures of the look, shaded and with materials. The commands cannot tell a render from a
   wireframe; choosing pictures that can answer the questions is the artist's part.
 - `changes`: what was changed because of this round.
+- `independent`: true when the round was added with `critique --independent`, by a reviewer who did not build
+  the asset. The commands cannot check who answered; the flag is the reviewer's statement.
 - Rounds are history: a correction is a new round, not an edit of an old one.
 
 `critique` refuses a stage the profile does not list, a picture that does not exist, and a round without
@@ -78,7 +98,8 @@ It prints a document and exits with 0 (signed off) or 1 (something is missing, l
   measures only part of them (Blender sees n-gons, the engine sees colliders), so a single report shows many
   rules as not measured. Together the reports must leave none; `unmeasured_rules` lists those they do;
 - every stage of `review.stages` has a round, and its last round names pictures that exist and answers every
-  question of the checklist with `pass` or `accepted`, each with a note.
+  question of the checklist with `pass` or `accepted`, each with a note; with `review.independent` true that
+  round must be an independent one.
 
 `accepted` lists the points a person accepted. Reports of other assets in the given files are ignored. An unknown
 verdict, a critique file of another asset or a missing review setting is exit code 2.
