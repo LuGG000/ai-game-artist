@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from gameart import gltf, jobs, tools
+from gameart import gltf, jobs, signoff, tools
 from gameart import profile as profiles
 from gameart import review
 
@@ -131,13 +131,17 @@ def main(argv=None):
     )
     sheet_parser.set_defaults(run=review_sheet)
 
+    signoff.add_commands(commands, add_parser, add_profile_arguments)
     jobs.add_command(commands)
     tools.add_commands(commands, lambda: {name: sub.description for name, sub in commands.choices.items()})
 
     args = parser.parse_args(argv)
     try:
         return args.run(args)
-    except (profiles.ProfileError, gltf.GltfError, review.ReviewError, jobs.JobError, tools.ToolsError) as error:
+    except (
+        profiles.ProfileError, gltf.GltfError, review.ReviewError, jobs.JobError, tools.ToolsError,
+        signoff.SignoffError,
+    ) as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_USAGE
 

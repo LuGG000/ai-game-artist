@@ -11,5 +11,8 @@ per-game art profile that holds every rule. It has no budgets and no style of it
   every skill). Start Blender with its MCP server: `python -m gameart blender-start`.
 - How to use the tools: the skills in `skills/`. Start with `skills/toolbox/SKILL.md`, then
   `skills/asset-loop/SKILL.md` for a whole asset.
-- Rules of a game: its art profile, see `docs/profiles.md` and `skills/studio-rules/SKILL.md`.
+- Rules of a game: its art profile, see `docs/profiles.md` and `skills/studio-rules/SKILL.md`. The look of a game:
+  its style guide; without one, write it first (`skills/style-guide/SKILL.md`).
+- Before an asset is called finished: critique it from pictures against the game's review checklist and fix what
+  fails (`skills/critique-asset/SKILL.md`). Finished means `python -m gameart signoff` exits with 0.
 - Tests: `uv run pytest` (see `README.md` for the variables that enable the Blender and glTF tests).

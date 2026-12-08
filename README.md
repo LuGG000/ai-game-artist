@@ -19,6 +19,7 @@ profile; without a profile the validators only measure.
 | `.claude-plugin/` | Makes the repository a Claude Code plugin |
 | `unity/com.lugg.gameart/` | Unity package: the `art` CLI commands (measure, import, review) and their tests |
 | `examples/crate/` | End-to-end test asset: model, bake, export, reference render, Unity import |
+| `examples/power_cell/` | An asset built to a style guide: model script on the shape building blocks, profile with review settings, style guide, loop script |
 | `tests/` | pytest tests |
 
 ## Finding the tools
@@ -51,6 +52,9 @@ The skills in `skills/` tell an agent how to use the toolkit. Start with `toolbo
 | `toolbox` | What this machine has, what is running, how to start it, which skill fits which task |
 | `asset-loop` | The whole loop from a Blender model to a checked prefab in Unity with pictures for sign-off |
 | `studio-rules` | Load a game's profile and the documents it names before working on its assets |
+| `style-guide` | Write a game's style guide and review checklist from references |
+| `model-shapes` | Model hard-surface parts as closed shells from the shape building blocks (`docs/shapes.md`) |
+| `critique-asset` | Answer the game's review checklist from pictures, fix what fails, sign the asset off |
 | `create-art-profile` | Create or change a game's art profile |
 | `validate-asset` | Measure an asset and judge it against the profile |
 | `diagnose-asset-pictures` | Pictures that show flipped faces, UV stretch, texel density, seams; reference comparison |
@@ -80,6 +84,17 @@ Reads the `.glb` or `.gltf` itself (triangles, draw calls, texture sizes, world-
 with `--validator`, adds the glTF-Validator counts. Without `--profile` it prints the measurement document, with
 it the full report. Exit codes are those of `evaluate`. The ids are listed in `docs/measurements.md`;
 `gameart.gltf` also wraps `gltf-transform inspect` and `gltfpack`.
+
+## Critique and sign-off
+
+```
+python -m gameart critique --profile art-profile.json --asset SM_Crate_01 --stage blender --picture front.png --file critique.json
+python -m gameart signoff --profile art-profile.json --asset SM_Crate_01 --critique critique.json --report measure.json --report gltf.json
+```
+
+`critique` adds a round to the asset's critique file with one point per question of the game's review checklist
+(`review.checklist` in the profile). `signoff` exits with 0 only when every source the game asks for has a passed
+report and the last round of every stage answers every question. See `docs/review.md`.
 
 ## Review sheet
 

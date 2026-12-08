@@ -1,0 +1,54 @@
+---
+name: critique-asset
+description: Runs a critique round on a 3D asset before it is called finished, by rendering pictures, answering the game's review checklist from them point by point, comparing with a reference, fixing what fails and recording it, then checks with the signoff command that reports and critique are complete. Use after modelling and again after the engine import, whenever an asset is about to be reported as done, and when asked to review, critique or sign off an asset.
+---
+
+# Critique an asset
+
+Passing every measurement does not make an asset look right. The numbers say it is clean; the critique says it
+fits the game. The first version of an asset is a draft: look at it, compare it, correct it, then look again.
+
+The questions are the game's (`settings.review.checklist` in its art profile, with the style guide named under
+`documents`). If the profile has none, write them with the `style-guide` skill first.
+
+## A round
+
+1. Make pictures of the current state.
+   - Blender: `look` of the Blender MCP with several angles, or `diagnose --mode wireframe` and a render. Light
+     the object as the style guide says; a picture under the wrong light misleads.
+   - Engine: `unity command art review --asset <prefab> --output-dir DIR` (Unity). Colours and emission can
+     differ from Blender, so the engine round is not a repeat of the Blender round.
+2. Add the round to the asset's critique file:
+   ```
+   python -m gameart critique --profile P --asset NAME --stage blender --picture a.png --picture b.png --file critique.json
+   ```
+   It writes one point per question, unanswered.
+3. Look at the pictures and answer every point in the file: `"verdict": "pass"` or `"fail"`, and in `"note"` what
+   you saw and in which picture. Put a reference picture next to yours for the question of whether it fits.
+   Be strict: a point passes when a stranger would agree from the picture alone.
+4. Fix every failed point in the step that caused it (shape in the model, colour in the material, a seam in the
+   UVs) and run the later steps again. List what you changed under `"changes"` of that round.
+5. Run a new round on the new pictures. Repeat until the last round of the stage has no failed point. A point
+   you cannot fix with the tools stays `"fail"`; report it. Only when the user accepts a deviation, set
+   `"accepted"` and write in the note who accepted it and why.
+
+Do a round for every stage the profile lists in `review.stages`.
+
+## Sign-off
+
+```
+python -m gameart signoff --profile P --asset NAME --critique critique.json --report r1.json --report r2.json ...
+```
+
+Give it the final report of every source (`review.sources`): the Blender measure, the texture check, the export,
+the glTF report, the engine report. Exit code 0 means every source has a passed report and the last round of
+every stage answers every question; 1 lists what is missing under `problems`. Report an asset as finished only
+with exit code 0, and name the accepted points.
+
+## Rules
+
+- The check proves that the critique took place and can be read, not that it was right. The final judgement of
+  how an asset looks belongs to a person: hand over the pictures (`review-sheet`) with the critique file.
+- Do not answer a point from memory of what you built. Answer it from the picture.
+- Do not edit an earlier round to make it pass; add a new one. The file is the history of the asset.
+- `docs/review.md` describes the file and the settings.
