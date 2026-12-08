@@ -1,0 +1,72 @@
+---
+name: toolbox
+description: Lists every 3D game-art tool available on this machine (Blender, the Blender MCP, glTF tools, the Unity CLI) with its path, version and whether it is running, every command of the toolkit, and which skill fits which task. Use first whenever a task involves 3D models, meshes, UVs, textures, baking, rigs, LODs, game assets, Blender, or importing assets into a game engine, before choosing or starting any tool.
+---
+
+# Toolbox
+
+Do not guess which tools exist or where they are. Ask the toolkit.
+
+The toolkit is the folder two levels above this file (`<toolkit>/skills/toolbox/SKILL.md`). Run its commands from
+that folder, or from anywhere with `uv run --project <toolkit> python -m gameart ...`.
+
+## 1. See what this machine has
+
+```
+python -m gameart tools
+```
+
+It prints JSON:
+
+- `programs` and `directories`: path, whether it exists, version (Blender, glTF-Validator, gltfpack, Unity CLI,
+  glTF-Transform, the Unity project, the jobs directory).
+- `running`: whether the Blender MCP port answers and which Unity Editors are open.
+- `start`: the exact commands that start Blender headless, Blender with its MCP server, and the Unity Editor.
+- `commands`: every command of `python -m gameart`, of `gameart/blender/run.py` and of `unity command art`,
+  each with one line on what it does. `<command> --help` lists its options.
+- `skills`: every skill of the toolkit with its description.
+
+If it reports that the machine file is missing, write it once with `python -m gameart tools --init` and the paths
+you know (`--blender`, `--gltf-validator`, `--gltfpack`, `--gltf-tools-dir`, `--unity-project`, `--jobs-dir`,
+`--blender-mcp-port`). Ask the user for a path you cannot find; do not make one up.
+
+## 2. Start what is not running
+
+- Blender with a window and its MCP server: `python -m gameart blender-start [--snapshots]`. Then the
+  `mcp__blender__*` tools work (`get_addon_status` first).
+- Blender without a window, for every command of `run.py` and for long work: the `blender_headless` line.
+- Unity Editor: the `unity_editor` line. After entering or leaving play mode, wait with
+  `unity status --until-ready`.
+
+You can start all of these yourself. A person is needed only for a login, a system prompt (UAC) or to reconnect
+MCP servers in a running session.
+
+## 3. Pick the skill for the task
+
+| Task | Skill |
+|---|---|
+| A whole asset, from model to engine | `asset-loop` |
+| Rules, budgets, style of the game at hand | `studio-rules`, `create-art-profile` |
+| Check a mesh with numbers | `validate-asset` |
+| See defects in pictures, compare with a reference | `diagnose-asset-pictures` |
+| Low-poly from a dense mesh | `retopology` |
+| UVs | `uv-pipeline` |
+| Bake textures; long jobs | `bake-textures`, `long-jobs` |
+| Check texture values | `check-textures` |
+| Tiling textures | `tiling-material` |
+| Modular kit pieces | `modular-kit` |
+| Rig, skin, deformation | `rig-and-skin` |
+| LOD levels, collision, pivot, sockets | `lod-and-collision` |
+| Export and verify the file | `export-asset` |
+| Import into Unity, review pictures there | `import-3d-asset`, `review-rig` |
+
+## Rules
+
+- Use only the tools the task needs. Nothing requires running every step or every tool.
+- The toolkit has no budgets and no style of its own. Triangle counts, texture sizes, naming and the look of
+  an asset come from the game's art profile and its documents (`studio-rules`), or from the user. If neither
+  says anything, ask; do not assume a style such as low poly.
+- Engines: the tools up to the exported and verified file work for any engine. Commands inside an engine exist
+  for Unity only.
+- What the tools cannot do: sculpt organic shapes by brush, paint textures by hand, author animation clips,
+  judge how an asset looks. Say so instead of improvising when a task needs one of these.

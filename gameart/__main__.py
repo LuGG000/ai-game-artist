@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from gameart import gltf, jobs
+from gameart import gltf, jobs, tools
 from gameart import profile as profiles
 from gameart import review
 
@@ -89,36 +89,37 @@ def review_sheet(args):
     return 0
 
 
+def add_parser(commands, name, summary):
+    """A subcommand whose summary is its help line and its description, which `tools` lists."""
+    return commands.add_parser(name, help=summary, description=summary)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="gameart", description="AI game artist toolkit")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    evaluate_parser = commands.add_parser(
-        "evaluate", help="Judge a measurement document against a game's art profile"
-    )
+    evaluate_parser = add_parser(commands, "evaluate", "Judge a measurement document against a game's art profile")
     evaluate_parser.add_argument("--measurements", required=True, help="JSON file with asset, source, measurements")
     add_profile_arguments(evaluate_parser)
     evaluate_parser.add_argument("--asset", help="Asset name; default: the name in the measurement document")
     evaluate_parser.set_defaults(run=evaluate)
 
-    settings_parser = commands.add_parser(
-        "settings", help="Print the settings a game's art profile resolves to for one asset"
+    settings_parser = add_parser(
+        commands, "settings", "Print the settings a game's art profile resolves to for one asset"
     )
     settings_parser.add_argument("--asset", required=True, help="Asset name")
     add_profile_arguments(settings_parser)
     settings_parser.set_defaults(run=settings)
 
-    measure_parser = commands.add_parser(
-        "gltf-measure", help="Measure a .glb or .gltf file; with a profile also judge it"
-    )
+    measure_parser = add_parser(commands, "gltf-measure", "Measure a .glb or .gltf file; with a profile also judge it")
     measure_parser.add_argument("--file", required=True, help="The .glb or .gltf file")
     measure_parser.add_argument("--validator", help="gltf_validator executable; adds the validator_* measurements")
     add_profile_arguments(measure_parser)
     measure_parser.add_argument("--output", help="Write the JSON here instead of to stdout")
     measure_parser.set_defaults(run=gltf_measure)
 
-    sheet_parser = commands.add_parser(
-        "review-sheet", help="Write one HTML page with images side by side and, optionally, a rule report"
+    sheet_parser = add_parser(
+        commands, "review-sheet", "Write one HTML page with images side by side and, optionally, a rule report"
     )
     sheet_parser.add_argument("--title", required=True, help="Page title, e.g. the asset name")
     sheet_parser.add_argument("--output", required=True, help="HTML file to write")
@@ -130,11 +131,12 @@ def main(argv=None):
     sheet_parser.set_defaults(run=review_sheet)
 
     jobs.add_command(commands)
+    tools.add_commands(commands, lambda: {name: sub.description for name, sub in commands.choices.items()})
 
     args = parser.parse_args(argv)
     try:
         return args.run(args)
-    except (profiles.ProfileError, gltf.GltfError, review.ReviewError, jobs.JobError) as error:
+    except (profiles.ProfileError, gltf.GltfError, review.ReviewError, jobs.JobError, tools.ToolsError) as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_USAGE
 

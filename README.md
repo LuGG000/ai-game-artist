@@ -15,17 +15,37 @@ profile; without a profile the validators only measure.
 | `schema/` | JSON Schema of the art profile |
 | `profiles/examples/` | Example profiles; no game inherits from them |
 | `docs/` | Profile format and measurement ids |
-| `skills/` | Agent skills |
+| `skills/`, `agents/` | Agent skills and the `3d-artist` agent |
+| `.claude-plugin/` | Makes the repository a Claude Code plugin |
 | `unity/com.lugg.gameart/` | Unity package: the `art` CLI commands (measure, import, review) and their tests |
 | `examples/crate/` | End-to-end test asset: model, bake, export, reference render, Unity import |
 | `tests/` | pytest tests |
 
+## Finding the tools
+
+An agent does not have to guess what is installed:
+
+```
+python -m gameart tools --init --blender <blender.exe> --gltf-validator <gltf_validator.exe> ...   (once per machine)
+python -m gameart tools
+python -m gameart blender-start
+```
+
+`tools` prints the programs of this machine with paths and versions, whether the Blender MCP and a Unity Editor
+are running, the commands that start them, every command of the toolkit and every skill. The paths are kept in a
+machine file in the user's configuration directory (or where `GAMEART_MACHINE` points).
+
+The repository is also a Claude Code plugin (`.claude-plugin/`): `claude plugin marketplace add <this folder>`,
+then `claude plugin install game-art@ai-game-artist`. It makes the skills and the `3d-artist` agent
+(`agents/3d-artist.md`) available in every session. Other agents read `AGENTS.md`.
+
 ## Skills
 
-The skills in `skills/` tell an agent how to use the toolkit. Start with `asset-loop`.
+The skills in `skills/` tell an agent how to use the toolkit. Start with `toolbox`, then `asset-loop`.
 
 | Skill | Use |
 |---|---|
+| `toolbox` | What this machine has, what is running, how to start it, which skill fits which task |
 | `asset-loop` | The whole loop from a Blender model to a checked prefab in Unity with pictures for sign-off |
 | `studio-rules` | Load a game's profile and the documents it names before working on its assets |
 | `create-art-profile` | Create or change a game's art profile |
