@@ -25,6 +25,9 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `poles_3` | integer | Vertices with exactly three edges whose edges all belong to exactly two faces | blender |
 | `vertex_valence_max` | integer | Most edges at one vertex; with child meshes, the largest value. The centre of a triangle fan has as many edges as the fan has triangles | blender |
 | `triangle_face_min_angle_degrees` | number | Smallest corner angle of the faces that are triangles before triangulation, so the long quads of a bevel do not count; near 0 for the sliver triangles of a fan cap. Absent without a triangle face | blender |
+| `shells` | integer | Connected pieces of the surface over all measured meshes. Vertices at the same place (within 0.000001) count as one, so a part split along its hard edges is one shell. Command `measure` only, and not with `--all-levels` | blender |
+| `shell_intersections` | integer | Pairs of shells whose surfaces cut each other: a part stuck into another one. Whether that is wanted is the game's decision (welded, apart, or stuck together); the tool only counts. A shell that lies wholly inside another cuts nothing and is not counted | blender |
+| `self_intersections` | integer | Pairs of triangles of one shell that cut each other and share no vertex: a surface folded through itself. Triangles that share a vertex are never compared, so a fold between neighbours is not found | blender |
 | `scale_applied` | boolean | The object scale is 1 on every axis; with child meshes, for all of them | blender |
 | `rotation_applied` | boolean | The object has no rotation; with child meshes, for all of them | blender |
 | `scale_x`, `scale_y`, `scale_z` | number | Object scale on one axis; negative when mirrored | blender |

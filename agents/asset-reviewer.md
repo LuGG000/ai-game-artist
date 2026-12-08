@@ -20,8 +20,9 @@ only file you write is the critique file.
    Look at every picture.
 3. Measure what the style guide states as a measure, instead of estimating it: sizes and thickness of parts
    (`measure`, or read the bounds of a part with a short script), colour shares (`palette`), triangle counts,
-   texture values (`texture-check`). Compare with the reference pictures in the game's `reference/` folder when
-   there are any.
+   texture values (`texture-check`), parts that cut through each other (`shell_intersections` and
+   `self_intersections` of `measure`), how far the LOD levels are from level 0 (`lod`). Compare with the
+   reference pictures in the game's `reference/` folder when there are any.
 4. Add a round to the critique file and answer it:
    ```
    python -m gameart critique --profile P --asset NAME --stage STAGE --independent --picture a.png --picture b.png --file critique.json

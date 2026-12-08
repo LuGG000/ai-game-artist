@@ -26,6 +26,7 @@ import numpy as np
 from gameart import profile as profiles
 from gameart.blender import cli
 from gameart.blender.asset import LEVEL_PROPERTY, asset_root, unseen_parts
+from gameart.blender.shells import measure_shells
 
 DECIMALS = 6  # Floats are rounded to this many decimals; the noise below it is float32 storage.
 TRANSFORM_TOLERANCE = 1e-5  # Scale and rotation count as applied when they differ from identity by less.
@@ -66,6 +67,8 @@ class _Part(NamedTuple):
     island_of_face: np.ndarray | None  # (F,) island of every face in the active UV layer
     islands: int
     lightmap_uv: _UvLayout | None  # layout of the UV layer named by lightmap_layer
+    points: np.ndarray  # (V, 3) world positions
+    triangles: np.ndarray  # (T, 3) vertex of every triangle corner
 
 
 def measure_object(
@@ -77,6 +80,7 @@ def measure_object(
     lightmap_layer=None,
     exclude=frozenset(),
     as_asset=False,
+    shells=False,
 ):
     """Return the measurements of an object and its child meshes as a dict of scalars and flat lists.
 
@@ -98,6 +102,9 @@ def measure_object(
     above 0 and the collision objects below the object are left out, so the triangles are those of level 0, and an
     object that is a LOD level reports the name of its root as `name` and its index as `lod_level`. Without it the
     object and everything below it is measured, as a file that holds the whole asset would be.
+
+    shells: also count the shells and where surfaces cut each other (`shells`, `shell_intersections`,
+    `self_intersections`, see shells.py). It tests every triangle against its surroundings, so it is asked for.
 
     The UV ids are left out when one of the measured meshes has no UV layer.
     """
@@ -171,6 +178,12 @@ def measure_object(
     ]
     if triangle_face_angles:
         measurements["triangle_face_min_angle_degrees"] = min(triangle_face_angles)
+    if shells:
+        offsets = np.cumsum([0, *(len(part.points) for part in parts[:-1])])
+        measurements.update(measure_shells(
+            np.concatenate([part.points for part in parts]),
+            np.concatenate([part.triangles + offset for part, offset in zip(parts, offsets)]),
+        ))
     if all(part.uv is not None for part in parts):
         measurements.update(_measure_uv(parts, texture_size, materials, uv_resolution, uv_max_samples))
     return {key: _plain(value) for key, value in measurements.items()}
@@ -295,6 +308,8 @@ def _measure_mesh(obj, mesh, unit_scale, lightmap_layer):
             _read(lightmap.uv, "vector", np.float32, 2).astype(np.float64),
             face_of_corner, triangle_corners, triangle_face, face_count,
         ),
+        points=points,
+        triangles=corner_vert[triangle_corners],
     )
 
 
@@ -719,7 +734,8 @@ def _run_command(args):
         lightmap_layer = args.lightmap_layer or _settings_layer(settings)
         texture_size = args.texture_size or settings.get("uv", {}).get("texture_size")
         measurements = measure_object(
-            obj, texture_size, lightmap_layer=lightmap_layer, as_asset=not args.all_levels
+            obj, texture_size, lightmap_layer=lightmap_layer, as_asset=not args.all_levels,
+            shells=not args.all_levels,  # the levels of an asset lie in each other
         )
         if profile is None:
             documents.append({"asset": asset, "source": cli.SOURCE, "measurements": measurements})
