@@ -78,7 +78,8 @@ one run, and the asset can be rebuilt from its model script and the profile.
 ## Rules
 
 - A report with `not_measured` rules is not a pass for those rules: each source measures different things, so
-  judge an asset by the Blender, the glTF and, with Unity, the Unity report together.
+  judge an asset by the Blender, the glTF and, with Unity, the Unity report together. `signoff` does that and
+  fails when a rule was measured by none of them; the review sheet shows every rule once with its sources.
 - When a step fails, fix the cause in the earliest step that produced it and run the later steps again. Do not
   patch the exported file or the Unity prefab by hand.
 - A different class name can be passed with `--class` when one asset needs other rules than its name pattern

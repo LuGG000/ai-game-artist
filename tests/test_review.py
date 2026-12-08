@@ -79,14 +79,44 @@ def test_report_rows_and_summary(tmp_path, images, report):
     review.build_review_sheet("Crate", {"Blender": [images["blender_front.png"]]}, output, [report])
 
     page = output.read_text(encoding="utf-8")
-    assert "<tr class=\"fail-error\"><td>triangles</td><td>780</td><td>max 500</td><td>error</td><td>FAIL</td></tr>" in page
-    assert "<tr class=\"fail-warn\"><td>materials</td><td>2</td><td>max 1</td><td>warn</td><td>FAIL</td></tr>" in page
-    assert "<tr><td>vertices</td><td>652</td><td>max 1000</td><td>error</td><td>pass</td></tr>" in page
-    assert "<tr><td>bounds_max</td><td>-</td><td>max 2</td><td>error</td><td>not_measured</td></tr>" in page
+    rows = [
+        '<tr class="fail-error"><td>triangles</td><td>780</td><td>max 500</td><td>fails the asset</td><td>FAIL</td></tr>',
+        '<tr class="fail-warn"><td>materials</td><td>2</td><td>max 1</td><td>warning only</td><td>FAIL</td></tr>',
+        "<tr><td>vertices</td><td>652</td><td>max 1000</td><td>fails the asset</td><td>pass</td></tr>",
+        "<tr><td>bounds_max</td><td>-</td><td>max 2</td><td>fails the asset</td>"
+        "<td>not measured by this source</td></tr>",
+    ]
+    for row in rows:
+        assert row in page
+    assert "every rule, all sources" not in page  # one report needs no overview
     assert "<dt>Profile</dt><dd>game</dd>" in page
     assert "<dt>Class</dt><dd>prop</dd>" in page
     assert "<dt>Errors</dt><dd>1</dd>" in page
     assert "<dt>Warnings</dt><dd>1</dd>" in page
+
+
+def test_several_reports_of_an_asset_get_one_table_with_every_rule_once(tmp_path, images, report):
+    engine = profiles.build_report(
+        "SM_Crate_01", "unity", {"bounds_max": 1.5, "triangles": 400},
+        {"name": "game", "classes": {"prop": {"match": "SM_*", "rules": {
+            "triangles": {"max": 500}, "bounds_max": {"max": 2}, "colliders": {"min": 1},
+        }}}},
+    )
+    output = tmp_path / "sheet.html"
+
+    review.build_review_sheet("Crate", {"Blender": [images["blender_front.png"]]}, output, [report, engine])
+
+    overview = output.read_text(encoding="utf-8").split("every rule, all sources")[1].split("</section>")[0]
+    assert (
+        '<tr class="fail-error"><td>triangles</td><td>FAIL</td>'
+        "<td>gltf: 780 (max 500); unity: 400 (max 500)</td><td>fails the asset</td></tr>"
+    ) in overview
+    assert "<tr><td>bounds_max</td><td>pass</td><td>unity: 1.5 (max 2)</td><td>fails the asset</td></tr>" in overview
+    assert (
+        '<tr class="fail-error"><td>colliders</td><td>NOT MEASURED by any source</td><td>-</td>'
+        "<td>fails the asset</td></tr>"
+    ) in overview
+    assert overview.count("<td>triangles</td>") == 1
 
 
 def test_report_text_is_escaped(tmp_path, images, report):

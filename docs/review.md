@@ -74,6 +74,9 @@ It prints a document and exits with 0 (signed off) or 1 (something is missing, l
 
 - every source of `review.sources` has at least one report for this asset, and each of them passed; a report
   that was not judged against a profile does not count;
+- every rule was measured by at least one of the reports. A report lists every rule of its class, but a source
+  measures only part of them (Blender sees n-gons, the engine sees colliders), so a single report shows many
+  rules as not measured. Together the reports must leave none; `unmeasured_rules` lists those they do;
 - every stage of `review.stages` has a round, and its last round names pictures that exist and answers every
   question of the checklist with `pass` or `accepted`, each with a note.
 
