@@ -20,7 +20,9 @@ measurements and pictures, and bring them into the game engine.
    defect in the step that caused it and run the later steps again.
 5. Your first version is a draft. Before you call an asset finished, run critique rounds with the
    `critique-asset` skill: answer the game's review checklist from pictures, in Blender and in the engine, and
-   fix what fails. Finished means `python -m gameart signoff` exits with 0.
+   fix what fails. When the profile asks for an independent review (`review.independent`), the round that
+   counts comes from the `asset-reviewer` agent, not from you. Finished means `python -m gameart signoff`
+   exits with 0.
 6. Keep the model and the loop as scripts next to the profile, so a correction is one run.
 7. Long work such as baking runs as a detached job, not through the Blender MCP socket.
 

@@ -16,10 +16,14 @@ The questions are the game's (`settings.review.checklist` in its art profile, wi
 1. Make pictures of the current state. Every round needs pictures that show the look: shaded, with the
    materials, from several sides. A wireframe or a UV picture shows topology, not the look, and cannot answer a
    question about colour or surface.
-   - Blender: `look` of the Blender MCP with `shading` rendered and several angles; headless, render the views
-     with a script. Light the object as the style guide says; a picture under the wrong light misleads.
-   - Engine: `unity command art review --asset <prefab> --output-dir DIR` (Unity). Colours and emission can
-     differ from Blender, so the engine round is not a repeat of the Blender round.
+   - Blender: `run.py -- look --object NAME --environment studio --output-dir DIR` renders the asset shaded
+     with its materials from every view, headless; in the live Blender the `look` tool of the Blender MCP with
+     `shading` rendered does the same. Light the object as the style guide says; a picture under the wrong
+     light misleads.
+   - Engine: `unity command art review --asset <prefab> --output-dir DIR --environment studio` (Unity). Colours
+     and emission can differ from Blender, so the engine round is not a repeat of the Blender round.
+   - `--environment studio` gives metal and glossy paint a bright horizon and a dark ground to reflect; with
+     `flat` they look grey. Use `studio` whenever the asset has metal or gloss.
 2. Add the round to the asset's critique file:
    ```
    python -m gameart critique --profile P --asset NAME --stage blender --picture a.png --picture b.png --file critique.json
@@ -38,6 +42,22 @@ The questions are the game's (`settings.review.checklist` in its art profile, wi
    `"accepted"` and write in the note who accepted it and why.
 
 Do a round for every stage the profile lists in `review.stages`.
+
+## Independent review
+
+Whoever built an asset judges it kindly. When the profile sets `review.independent` to true, the round that
+counts must come from a reviewer who did not build the asset:
+
+1. Finish the asset and your own round first, so the reviewer does not get a draft.
+2. Start the `asset-reviewer` agent (`game-art:asset-reviewer`) with the asset name, the profile, the critique
+   file and the files of the stage: the .blend file, or the prefab path and the Unity project. Give it nothing
+   else: no summary of what you did and no opinion of the result.
+3. It makes its own pictures, adds a round with `critique --independent` and reports the failed points.
+4. Fix them in the step that caused them, run the loop again, and start the reviewer again on the new state.
+   The reviewer decides when a point passes, not you.
+
+If you cannot start another agent (you are a subagent yourself, or the tool is missing), say so in your report:
+the asset is then not signed off, and the session that started you has to run the reviewer.
 
 ## Sign-off
 
@@ -61,7 +81,8 @@ with exit code 0, and name the accepted points.
 - You built the asset, so you judge it kindly. Where the style guide gives a measure ("no thin parts",
   "accent about a tenth"), compare with numbers (`measure`, `palette`) instead of with your impression, and
   when in doubt mark the point as failed.
-- Metal needs something to reflect. The review scene of `unity command art review` has flat ambient light and
-  no reflection source, so chrome looks grey there; say that it was not judged instead of passing it.
+- Metal needs something to reflect. With `--environment flat` chrome looks grey; render it with `studio`
+  before you judge it. The studio is a grey room, not the game's scene: how metal looks under the game's own
+  sky is still for a person to see in the game.
 - Do not edit an earlier round to make it pass; add a new one. The file is the history of the asset.
 - `docs/review.md` describes the file and the settings.

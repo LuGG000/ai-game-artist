@@ -26,6 +26,7 @@ namespace LuGG.GameArt.Editor
             var views = ReviewViews.Parse(request.Views);
             var turntable = ReviewViews.Turntable(request.TurntableFrames);
             var background = request.ParseBackground();
+            ReviewEnvironment.Validate(request.Environment);
             var directory = ArtPaths.ToAbsolute(request.OutputDirectory);
             Directory.CreateDirectory(directory);
 
@@ -46,10 +47,13 @@ namespace LuGG.GameArt.Editor
             List<ReviewView> turntable, Color background, string directory)
         {
             var rig = new PreviewRenderUtility();
+            Cubemap environment = null;
             try
             {
                 var bounds = PlaceModel(rig, source);
                 ConfigureRig(rig, background);
+                if (request.Environment == ReviewEnvironment.Studio)
+                    rig.AddSingleGO(ReviewEnvironment.CreateStudioProbe(out environment));
 
                 var aspect = (float)request.Width / request.Height;
                 var turntableDistance = Distance(bounds, turntable, aspect);
@@ -63,6 +67,8 @@ namespace LuGG.GameArt.Editor
             finally
             {
                 rig.Cleanup();
+                if (environment != null)
+                    Object.DestroyImmediate(environment);
             }
         }
 

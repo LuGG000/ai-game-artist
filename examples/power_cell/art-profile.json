@@ -78,7 +78,8 @@
             "fits": "Next to a reference picture: would the object look at home in that scene?"
           },
           "stages": ["blender", "engine"],
-          "sources": ["blender", "gltf", "unity"]
+          "sources": ["blender", "gltf", "unity"],
+          "independent": true
         },
         "export": {
           "format": "GLB",

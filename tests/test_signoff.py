@@ -7,7 +7,9 @@ from gameart import __main__ as cli
 from gameart import signoff
 
 CHECKLIST = {"silhouette": "Is the silhouette one clear shape?", "colours": "Is the accent colour small?"}
-REVIEW = {"checklist": CHECKLIST, "stages": ["blender", "engine"], "sources": ["blender", "gltf"]}
+REVIEW = {
+    "checklist": CHECKLIST, "stages": ["blender", "engine"], "sources": ["blender", "gltf"], "independent": False,
+}
 ASSET = "SM_Crate_01"
 
 
@@ -19,11 +21,11 @@ def report(source, passed=True, asset=ASSET):
     return {"asset": asset, "source": source, "rules": [], "errors": 0 if passed else 1, "passed": passed}
 
 
-def answered(tmp_path, stage, verdicts=("pass", "pass"), note="looked at it"):
+def answered(tmp_path, stage, verdicts=("pass", "pass"), note="looked at it", independent=False):
     picture = tmp_path / f"{stage}.png"
     picture.write_bytes(b"png")
     return {
-        "stage": stage, "pictures": [str(picture)], "changes": [],
+        "stage": stage, "independent": independent, "pictures": [str(picture)], "changes": [],
         "points": {
             point: {"question": question, "verdict": verdict, "note": note}
             for (point, question), verdict in zip(CHECKLIST.items(), verdicts)
@@ -81,6 +83,23 @@ def test_a_rule_that_no_report_measured_blocks_the_sign_off(tmp_path):
     assert document["signed_off"] is False
     assert document["unmeasured_rules"] == ["colliders"]
     assert document["problems"] == ["Rule 'colliders' was measured by none of the reports"]
+
+
+def test_a_game_that_asks_for_an_independent_review_needs_it_in_the_last_round_of_every_stage(tmp_path):
+    strict = profile({**REVIEW, "independent": True})
+    reports = [report("blender"), report("gltf")]
+    by_builder = critique(answered(tmp_path, "blender", independent=True), answered(tmp_path, "engine"))
+    by_reviewer = critique(
+        answered(tmp_path, "blender"), answered(tmp_path, "blender", independent=True),
+        answered(tmp_path, "engine", independent=True),
+    )
+
+    blocked = signoff.check(ASSET, strict, by_builder, reports)
+
+    assert blocked["signed_off"] is False
+    assert "stage 'engine' was answered by the builder" in blocked["problems"][0]
+    assert signoff.check(ASSET, strict, by_reviewer, reports)["signed_off"] is True
+    assert signoff.check(ASSET, profile(), by_builder, reports)["signed_off"] is True
 
 
 def test_a_stage_without_a_round_blocks_the_sign_off(tmp_path):
@@ -149,6 +168,10 @@ def test_the_commands_add_a_round_and_judge_the_file(tmp_path, capsys):
     added = cli.main(["critique", *common, "--stage", "blender", "--picture", str(picture), "--file", str(file)])
     assert added == 0
     document = json.loads(file.read_text(encoding="utf-8"))
+    assert document["rounds"][0]["independent"] is False
+    cli.main(["critique", *common, "--stage", "blender", "--picture", str(picture), "--file", str(file),
+              "--independent"])
+    assert json.loads(file.read_text(encoding="utf-8"))["rounds"][1]["independent"] is True
     points = document["rounds"][0]["points"]
     assert list(points) == list(CHECKLIST)
     assert points["colours"] == {"question": CHECKLIST["colours"], "verdict": None, "note": ""}

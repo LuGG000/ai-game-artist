@@ -18,6 +18,8 @@ namespace LuGG.GameArt.Editor
 
         internal string Background { get; set; } = ReviewDefaults.Background;
 
+        internal string Environment { get; set; } = ReviewDefaults.Environment;
+
         internal Color ParseBackground()
         {
             if (!ColorUtility.TryParseHtmlString(Background, out var color))

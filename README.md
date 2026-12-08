@@ -15,7 +15,7 @@ profile; without a profile the validators only measure.
 | `schema/` | JSON Schema of the art profile |
 | `profiles/examples/` | Example profiles; no game inherits from them |
 | `docs/` | Profile format and measurement ids |
-| `skills/`, `agents/` | Agent skills and the `3d-artist` agent |
+| `skills/`, `agents/` | Agent skills, the `3d-artist` agent that builds and the `asset-reviewer` agent that judges what another built |
 | `.claude-plugin/` | Makes the repository a Claude Code plugin |
 | `unity/com.lugg.gameart/` | Unity package: the `art` CLI commands (measure, import, review) and their tests |
 | `examples/crate/` | End-to-end test asset: model, bake, export, reference render, Unity import |
