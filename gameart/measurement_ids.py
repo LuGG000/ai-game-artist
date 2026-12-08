@@ -41,6 +41,7 @@ IDS = frozenset("""
     quad_skew_max_degrees face_planarity_max_degrees edge_length_min edge_length_max edge_length_mean
     joint_names joint_loops joint_loops_min
     vertex_valence_max triangle_face_min_angle_degrees
+    palette_unmatched_share palette_unmatched_colors palette_visible_samples
 """.split())
 
 # Ids that carry a name: silhouette ids end in the view, a combined texture document puts the map's role in front.
@@ -50,12 +51,15 @@ SILHOUETTE_PREFIXES = (
 )
 VIEWS = ("front", "back", "left", "right", "top")
 TEXTURE_ROLES = ("base_color", "normal", "ao", "emission", "mask", "metallic", "roughness", "orm")
+PALETTE_SHARE = "palette_share_"  # followed by a name of the game's palette
 
 
 def is_known(measurement_id):
     if measurement_id in IDS:
         return True
     if any(measurement_id == prefix + view for prefix in SILHOUETTE_PREFIXES for view in VIEWS):
+        return True
+    if measurement_id.startswith(PALETTE_SHARE) and len(measurement_id) > len(PALETTE_SHARE):
         return True
     return any(
         measurement_id.startswith(role + "_") and measurement_id[len(role) + 1:] in IDS for role in TEXTURE_ROLES

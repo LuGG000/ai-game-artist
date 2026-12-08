@@ -31,6 +31,8 @@ and the settings key).
    - `measure --object NAME --profile P` (topology, normals, scale, pivot, materials, UVs).
    - `diagnose --object NAME --mode face_orientation,wireframe --output-dir DIR` and look at the pictures.
    - With reference images: `reference-setup`, then `reference-compare` for the silhouette overlap.
+   - `palette --object NAME --profile P` when the profile has a palette (`style.palette`): the colour shares of
+     the visible surface, judged by the profile's rules (`docs/palette.md`).
    - **Critique round** on the model before the UVs (`critique-asset` skill): answer the game's review
      checklist from pictures and fix what fails. Corrections are cheapest here.
 3. **UVs**: `uv --object NAME --steps seams,unwrap,density,pack[,lightmap] --profile P --save uv.blend`. Check

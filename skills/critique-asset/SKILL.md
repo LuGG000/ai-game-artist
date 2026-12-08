@@ -23,6 +23,9 @@ The questions are the game's (`settings.review.checklist` in its art profile, wi
    python -m gameart critique --profile P --asset NAME --stage blender --picture a.png --picture b.png --file critique.json
    ```
    It writes one point per question, unanswered.
+   When the profile has a palette (`style.palette`), also run
+   `run.py -- palette --object NAME --profile P`: it gives the colour shares of the visible surface as numbers,
+   which answers a question about colour amounts better than the eye.
 3. Look at the pictures and answer every point in the file: `"verdict": "pass"` or `"fail"`, and in `"note"` what
    you saw and in which picture. Put a reference picture next to yours for the question of whether it fits.
    Be strict: a point passes when a stranger would agree from the picture alone.

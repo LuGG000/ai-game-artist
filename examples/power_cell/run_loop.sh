@@ -39,6 +39,7 @@ tool textures - texture-check --image "${T}_base_color.png" --role base_color --
 tool lod "$WORK/3_baked.blend" lod --object $NAME --profile $PROFILE --save "$WORK/4_lod.blend" --output "$WORK/reports/5_lod.json"
 tool collision "$WORK/4_lod.blend" collision --object $NAME --profile $PROFILE --save "$WORK/5_asset.blend" --output "$WORK/reports/6_collision.json"
 tool measure "$WORK/5_asset.blend" measure --object $NAME --profile $PROFILE --output "$WORK/reports/7_measure.json"
+tool palette "$WORK/5_asset.blend" palette --object $NAME --profile $PROFILE --output "$WORK/reports/7_palette.json"
 tool pictures "$WORK/5_asset.blend" diagnose --object $NAME --profile $PROFILE --mode wireframe --views three_quarter --size 1024 --output-dir "$WORK/pictures" --output "$WORK/reports/8_pictures.json"
 tool export "$WORK/5_asset.blend" export --object $NAME --profile $PROFILE --class prop_file --output-dir "$WORK/export" --output "$WORK/reports/9_export.json"
 $GAMEART gltf-measure --file "$WORK/export/$NAME.glb" --validator "$VALIDATOR" --profile $PROFILE --class prop_file --output "$WORK/reports/10_gltf.json" > "$WORK/reports/_gltf.log" 2>&1
