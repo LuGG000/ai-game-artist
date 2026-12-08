@@ -8,6 +8,8 @@ import json
 import re
 from pathlib import Path
 
+from gameart import measurement_ids
+
 SEVERITIES = ("error", "warn", "off")
 CONSTRAINTS = ("min", "max", "equals", "allowed", "pattern")
 RULE_KEYS = CONSTRAINTS + ("severity", "note")
@@ -172,6 +174,22 @@ def evaluate(measurements, rules):
     return results
 
 
+def _reject_unknown_ids(rules, measurements):
+    """A rule whose id no tool produces can never be judged; most often the id is misspelt.
+
+    An id that the judged document contains is accepted, so a tool outside the toolkit may bring its own.
+    """
+    for rule_id, rule in rules.items():
+        if rule.get("severity") == "off" or rule_id in measurements or measurement_ids.is_known(rule_id):
+            continue
+        similar = measurement_ids.suggestions(rule_id)
+        hint = f" Similar ids: {similar}." if similar else ""
+        raise ProfileError(
+            f"Rule '{rule_id}' names a measurement that no tool produces and that the measured document does not "
+            f"contain.{hint} The ids are listed in docs/measurements.md"
+        )
+
+
 def build_report(asset, source, measurements, profile=None, class_name=None, target=None):
     """Combine measurements with the profile's verdict. Without a profile the report only measures."""
     report = {
@@ -191,6 +209,7 @@ def build_report(asset, source, measurements, profile=None, class_name=None, tar
         return report
 
     class_name, rules = resolve_rules(profile, asset, class_name, target)
+    _reject_unknown_ids(rules, measurements)
     results = evaluate(measurements, rules)
     failed = [result for result in results if result["status"] == "fail"]
     report.update(

@@ -23,7 +23,8 @@
       "rules": {
         "export_triangles_delta": { "equals": 0, "note": "The file holds the triangles that Blender measures." },
         "export_materials_delta": { "equals": 0 },
-        "export_bounds_max_delta": { "max": 0.0001, "note": "Float32 storage in the file." }
+        "export_bounds_max_delta": { "max": 0.0001, "note": "Float32 storage in the file." },
+        "collision_triangles": { "max": 255, "note": "Unity's limit for a convex Mesh Collider." }
       }
     }
   }

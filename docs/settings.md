@@ -111,7 +111,7 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `bake.size` | integer | Edge length of the square textures in pixels | `bake` |
 | `bake.samples` | integer | Cycles samples per texel | `bake` |
 | `bake.margin_pixels` | integer | Pixels the islands are extended into the texels around them | `bake` |
-| `bake.maps` | list of strings | Maps to bake: `base_color`, `normal`, `roughness`, `metallic`, `ao`, `emission`, `curvature`, `thickness`, `material_id` | `bake` |
+| `bake.maps` | list of strings | Maps to bake: `base_color`, `normal`, `roughness`, `metallic`, `ao`, `emission`, `curvature`, `thickness`, `material_id`, `coverage` | `bake` |
 | `bake.image_format` | string | Blender image format id, e.g. `PNG` | `bake` |
 | `bake.device` | string | `GPU` (OptiX, then CUDA, else CPU) or `CPU` | `bake` |
 | `bake.cage_extrusion` | number, metres | High-to-low: how far the rays start above the low-poly surface | `bake`, high-to-low only |

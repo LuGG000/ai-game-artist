@@ -62,6 +62,7 @@ them.
 | Up axis, units | Y up, metre; glTF is Y up and metres | Y up, metre; glTF is Y up and metres | Z up, centimetre; the FBX file states its axes and unit and the importer converts |
 | LOD naming | child objects `<name>_LOD<n>` | none: Godot generates mesh LODs on import | meshes `<mesh>_LOD<n>` in the FBX become LODs |
 | Collision naming | the objects that match the glob of `art import --collision-objects` | suffix hints on the node name: `-col`, `-convcol`, `-colonly`, `-convcolonly` | prefix `UBX_`, `UCX_`, `USP_`, `UCP_` followed by the name of the mesh and a number, e.g. `UCX_SM_Crate_01_00` |
+| Convex collider size | a convex Mesh Collider takes at most 255 triangles; with more, Unity builds a partial hull and logs it (from Unity's documentation, not run here). Set a rule on `collision_triangles`, or use `collision.kind` `decimated_hull` with `collision.max_triangles` | not looked up | not looked up |
 | Verified here | Yes, as far as the repository's tests go: the Blender export is verified against its source and the glTF is validated; the package has Editor tests and the crate import (`examples/crate`) is its end-to-end case. Not re-run for this page. | No. From documentation only; the GLB export and the node name of the collision mesh are tested in Blender and with the glTF reader, not in Godot. | No. From documentation only; the FBX is only written and imported again in Blender, never in Unreal. |
 
 ## What the example profiles settle and what you must decide

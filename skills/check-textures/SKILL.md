@@ -35,8 +35,9 @@ The result goes to `--output` or to stdout as one line that starts with `gameart
      wrong green convention; `normal_length_error_max` high means unnormalised vectors; `normal_negative_z_fraction`
      above 0 means broken blue; `normal_flat_fraction` near 1 means a map with no detail.
    - `normal_strength_p95` is the tilt in degrees.
-   - Black texels in a baked map are uncovered by UV islands: measure only the used ones with `--mask-image` (white
-     where islands are) or `--mask-alpha`, or have the bake fill them (`bake.fill`).
+   - Texels no UV island covers are black or hold the bake's fill value (`bake.fill`), and both distort the
+     statistics: a median can be the fill value. Measure only the used texels with `--mask-image` (white where
+     islands are; the bake writes it as the map `coverage`) or `--mask-alpha`.
 4. After a fix (re-bake, change of a map, other levels), run the same command again and compare the numbers.
 
 ## Rules
