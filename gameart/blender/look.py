@@ -4,7 +4,7 @@
 something to judge colour and surface by. The rig describes how the asset is photographed, not what it must look
 like: two lights that turn with the camera, and an environment that is either flat or a studio with a bright band
 at the horizon, which gives metal and glossy paint something to reflect. The asset's own LOD levels above 0 and
-its collision objects are left out.
+its collision objects are left out; naming a LOD level renders that level alone.
 """
 import math
 from pathlib import Path
@@ -88,11 +88,12 @@ def render_review(obj, views, output_dir, environment, size=DEFAULT_SIZE):
         raise ValueError(f"--environment must be one of {list(ENVIRONMENTS)}, not '{environment}'")
     if size < 1:
         raise ValueError("The picture size must be positive")
-    root = asset_root(obj)
+    # An asset shows its level 0; a LOD level that is named itself is shown alone, to judge that level.
+    shown = obj if asset_root(obj) is not obj else asset_root(obj)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     files = []
-    with capture.temporary_scene(root, exclude=unseen_parts(root)) as stage:
+    with capture.temporary_scene(shown, exclude=unseen_parts(shown)) as stage:
         stage.scene.eevee.taa_render_samples = RENDER_SAMPLES
         _world(stage.scene, environment)
         key, fill = _add_light(stage, "GameArtKey"), _add_light(stage, "GameArtFill")
@@ -100,10 +101,10 @@ def render_review(obj, views, output_dir, environment, size=DEFAULT_SIZE):
             stage.frame(view, size)
             _aim(key, stage.camera, KEY_LIGHT)
             _aim(fill, stage.camera, FILL_LIGHT)
-            path = output_dir / f"{root.name}_look_{view}.png"
+            path = output_dir / f"{shown.name}_look_{view}.png"
             stage.render(path)
             files.append(str(path))
-    return {"object": root.name, "environment": environment, "files": files}
+    return {"object": shown.name, "environment": environment, "files": files}
 
 
 def add_command(commands):

@@ -54,6 +54,7 @@ The skills in `skills/` tell an agent how to use the toolkit. Start with `toolbo
 | `studio-rules` | Load a game's profile and the documents it names before working on its assets |
 | `style-guide` | Write a game's style guide and review checklist from references |
 | `model-shapes` | Model hard-surface parts as closed shells from the shape building blocks (`docs/shapes.md`) |
+| `organic-and-painted` | Organic shapes and painted textures by functions on a dense copy, baked onto the game mesh (`docs/paint.md`) |
 | `critique-asset` | Answer the game's review checklist from pictures, fix what fails, sign the asset off |
 | `create-art-profile` | Create or change a game's art profile |
 | `validate-asset` | Measure an asset and judge it against the profile |

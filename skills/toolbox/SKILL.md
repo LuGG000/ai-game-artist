@@ -59,6 +59,7 @@ MCP servers in a running session.
 | Rules, budgets, style of the game at hand | `studio-rules`, `create-art-profile` |
 | Write the game's style guide and review checklist | `style-guide` |
 | Model a hard-surface object cleanly | `model-shapes` |
+| Organic shapes, painted or stylised textures | `organic-and-painted` |
 | Critique an asset from pictures, sign it off | `critique-asset` |
 | Shaded review pictures, with something for metal to reflect | `run.py look`, `unity command art review --environment studio` |
 | Measure the colour shares of the visible surface against the game's palette | `run.py palette`, `docs/palette.md` |
@@ -87,5 +88,6 @@ MCP servers in a running session.
   build. A game can ask for the second one (`review.independent`).
 - An asset is finished when `python -m gameart signoff` exits with 0: every source has a passed report and the
   game's review checklist is answered from pictures for every stage (`critique-asset`).
-- What the tools cannot do: sculpt organic shapes by brush, paint textures by hand, author animation clips,
-  judge how an asset looks. Say so instead of improvising when a task needs one of these.
+- What the tools cannot do: use a sculpt or paint brush (shape and colour that can be described as a function
+  of position are possible, `organic-and-painted`), author animation clips, judge how an asset looks. Say so
+  instead of improvising when a task needs one of these.

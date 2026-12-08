@@ -65,5 +65,14 @@ def test_lod_levels_above_0_and_collision_objects_are_not_in_the_picture(scene, 
     assert len(asset) == pytest.approx(len(alone), rel=0.02)  # framed like the ball alone, not three balls wide
 
 
+def test_a_lod_level_that_is_named_itself_is_shown_alone(scene, tmp_path):
+    result = look(scene, tmp_path, "Ball_Asset_LOD1", "flat")
+
+    assert result["object"] == "Ball_Asset_LOD1"
+    assert Path(result["files"][0]).name == "Ball_Asset_LOD1_look_front.png"
+    alone = object_pixels(look(scene, tmp_path / "alone", "Ball_Metal", "flat")["files"][0])
+    assert len(object_pixels(result["files"][0])) == pytest.approx(len(alone), rel=0.02)
+
+
 def test_an_unknown_view_is_refused(scene, tmp_path):
     assert "below" in look(scene, tmp_path, "Ball_Metal", "flat", views="below", expected_exit=2)
