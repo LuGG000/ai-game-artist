@@ -13,9 +13,11 @@ The questions are the game's (`settings.review.checklist` in its art profile, wi
 
 ## A round
 
-1. Make pictures of the current state.
-   - Blender: `look` of the Blender MCP with several angles, or `diagnose --mode wireframe` and a render. Light
-     the object as the style guide says; a picture under the wrong light misleads.
+1. Make pictures of the current state. Every round needs pictures that show the look: shaded, with the
+   materials, from several sides. A wireframe or a UV picture shows topology, not the look, and cannot answer a
+   question about colour or surface.
+   - Blender: `look` of the Blender MCP with `shading` rendered and several angles; headless, render the views
+     with a script. Light the object as the style guide says; a picture under the wrong light misleads.
    - Engine: `unity command art review --asset <prefab> --output-dir DIR` (Unity). Colours and emission can
      differ from Blender, so the engine round is not a repeat of the Blender round.
 2. Add the round to the asset's critique file:
@@ -53,5 +55,12 @@ with exit code 0, and name the accepted points.
 - The check proves that the critique took place and can be read, not that it was right. The final judgement of
   how an asset looks belongs to a person: hand over the pictures (`review-sheet`) with the critique file.
 - Do not answer a point from memory of what you built. Answer it from the picture.
+- Record the round before you fix anything, also when points fail. A file that only holds passing rounds hides
+  what was wrong.
+- You built the asset, so you judge it kindly. Where the style guide gives a measure ("no thin parts",
+  "accent about a tenth"), compare with numbers (`measure`, `palette`) instead of with your impression, and
+  when in doubt mark the point as failed.
+- Metal needs something to reflect. The review scene of `unity command art review` has flat ambient light and
+  no reflection source, so chrome looks grey there; say that it was not judged instead of passing it.
 - Do not edit an earlier round to make it pass; add a new one. The file is the history of the asset.
 - `docs/review.md` describes the file and the settings.
