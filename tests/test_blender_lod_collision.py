@@ -350,6 +350,7 @@ def test_all_levels_measures_the_sum_of_the_levels_and_the_collision_mesh(crate_
 
     assert result["measurements"]["name"] == "SM_Crate_01"
     assert result["measurements"]["triangles"] == sum(prepared["lod_triangles"]) + prepared["collision_triangles"]
+    assert "shells" not in result["measurements"]  # the levels lie in each other; shells are counted for level 0
 
 
 def test_a_level_measured_directly_has_the_name_of_its_root_and_passes_the_name_rule(crate_asset):

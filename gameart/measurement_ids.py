@@ -41,7 +41,7 @@ IDS = frozenset("""
     pole_ratio edge_loops_closed edge_loop_length_min edge_loop_length_max quad_aspect_max quad_aspect_mean
     quad_skew_max_degrees face_planarity_max_degrees edge_length_min edge_length_max edge_length_mean
     joint_names joint_loops joint_loops_min
-    vertex_valence_max triangle_face_min_angle_degrees
+    vertex_valence_max triangle_face_min_angle_degrees shells shell_intersections self_intersections
     palette_unmatched_share palette_unmatched_colors palette_visible_samples
 """.split())
 

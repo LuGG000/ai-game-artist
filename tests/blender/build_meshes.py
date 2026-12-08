@@ -137,6 +137,36 @@ def build_materials_and_modifiers():
     cube("Asset_Part_B", parent=root, location=(2.0, 0.0, 0.0))
 
 
+def shifted(offset):
+    return [tuple(value + shift for value, shift in zip(vertex, offset)) for vertex in CUBE_VERTICES]
+
+
+def build_shells():
+    # Three cubes in one mesh: the second is stuck half into the first, the third stands apart.
+    add_object(
+        "Mesh_ThreeCubes", CUBE_VERTICES + shifted((0.5, 0.5, 0.5)) + shifted((5.0, 0.0, 0.0)),
+        [tuple(index + 8 * cube_index for index in face) for cube_index in range(3) for face in CUBE_FACES],
+        location=(0.0, 20.0, 0.0),
+    )
+    # A cube whose faces share no vertex: one shell, because vertices at the same place count as one.
+    add_object(
+        "Cube_SplitFaces", [CUBE_VERTICES[index] for face in CUBE_FACES for index in face],
+        [tuple(range(4 * face, 4 * face + 4)) for face in range(len(CUBE_FACES))], location=(0.0, 24.0, 0.0),
+    )
+    # A strip of triangles that runs along x, up, back and then down through its own first part at x = 1.
+    path = [(0.0, 0.0), (3.0, 0.0), (3.0, 1.0), (1.0, 1.0), (1.0, -1.0)]
+    strip = [(x, y, z) for x, z in path for y in (0.0, 1.0)]
+    starts = [2 * step for step in range(len(path) - 1)]
+    triangles = [face for start in starts for face in ((start, start + 2, start + 3), (start, start + 3, start + 1))]
+    add_object("Strip_Folded", strip, triangles, location=(0.0, 28.0, 0.0))
+    # Two objects of one asset, one stuck half into the other.
+    root = bpy.data.objects.new("Asset_Stuck", None)
+    root.location = (0.0, 32.0, 0.0)
+    bpy.context.scene.collection.objects.link(root)
+    cube("Asset_Stuck_A", parent=root)
+    cube("Asset_Stuck_B", parent=root, location=(0.5, 0.5, 0.5))
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, help="Path of the .blend file to write")
@@ -147,6 +177,7 @@ def main(argv):
     build_transforms()
     build_uv_cases()
     build_materials_and_modifiers()
+    build_shells()
     bpy.ops.wm.save_as_mainfile(filepath=args.output)
 
 

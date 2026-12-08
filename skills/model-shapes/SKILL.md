@@ -46,6 +46,9 @@ and the game's style guide (`studio-rules`, `style-guide` skills).
 
 - The segment counts decide the triangle count and the roundness of the silhouette. Start low, look at the
   silhouette, raise where facets show; the budget is the game's.
-- Parts that only touch the body start a little inside it, so no gap shows.
+- Parts that only touch the body start a little inside it, so no gap shows. `measure` counts that:
+  `shells`, `shell_intersections` (pairs of shells that cut each other) and `self_intersections` (a shell
+  folded through itself, always a defect). Whether parts may be stuck into each other is the game's rule;
+  check that the count is the one you built, since one pair more is a part that pokes through another.
 - Organic shapes, cloth and characters are not what these blocks are for; say so instead of forcing them.
 - `examples/power_cell/model_power_cell.py` is a complete model built this way.

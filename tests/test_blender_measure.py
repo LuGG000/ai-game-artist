@@ -27,6 +27,7 @@ CLEAN_CUBE = {
     "materials": 1, "material_names": ["M_Clean"], "empty_material_slots": 0, "modifiers": 0,
     "uv_layers": 1, "uv_out_of_bounds_faces": 0, "uv_overlapping_faces": 0, "uv_zero_area_faces": 0,
     "uv_coverage": 0.48, "custom_normals": False, "sharp_edges": 0, "uv_seams": 0,
+    "shells": 1, "shell_intersections": 0, "self_intersections": 0,
 }
 
 # Expected values of the objects of build_meshes.py; ids that are not listed are not asserted.
@@ -70,7 +71,13 @@ EXPECTED = {
     "Asset_Root": {
         "triangles": 24, "faces": 12, "poles_3": 16, "bounds_x": 3.0, "bounds_y": 1.0, "bounds_z": 1.0,
         "pivot_to_center_xy": 1.0, "uv_overlapping_faces": 12,
+        "shells": 2, "shell_intersections": 0, "self_intersections": 0,
     },
+    "Mesh_ThreeCubes": {"shells": 3, "shell_intersections": 1, "self_intersections": 0},
+    "Cube_SplitFaces": {"vertices": 24, "shells": 1, "shell_intersections": 0, "self_intersections": 0},
+    # The last two triangles cut the first two along x = 1: three of the four pairs overlap on that line.
+    "Strip_Folded": {"shells": 1, "shell_intersections": 0, "self_intersections": 3},
+    "Asset_Stuck": {"triangles": 24, "shells": 2, "shell_intersections": 1, "self_intersections": 0},
     "Plane_Textured": {"texture_size_used": 256.0, "texel_density_mean": 256.0},
 }
 
@@ -109,7 +116,9 @@ def meshes(tmp_path_factory):
 @pytest.fixture(scope="session")
 def measured(meshes, tmp_path_factory):
     output = tmp_path_factory.mktemp("measured") / "measured.json"
-    return measurements_by_name(measure_to_file(meshes, output, "--all-meshes", "--object", "Asset_Root"))
+    return measurements_by_name(
+        measure_to_file(meshes, output, "--all-meshes", "--object", "Asset_Root", "--object", "Asset_Stuck")
+    )
 
 
 @pytest.fixture(scope="session")
