@@ -56,6 +56,8 @@ python -m gameart critique --profile art-profile.json --asset SM_Crate_01 --stag
 - `verdict`: `null` (not answered), `"pass"`, `"fail"` or `"accepted"` (a person accepted the deviation; the note
   says who and why).
 - `note`: what was seen and in which picture. A pass without a note does not count.
+- `pictures`: pictures of the look, shaded and with materials. The commands cannot tell a render from a
+  wireframe; choosing pictures that can answer the questions is the artist's part.
 - `changes`: what was changed because of this round.
 - Rounds are history: a correction is a new round, not an edit of an old one.
 
