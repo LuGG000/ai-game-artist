@@ -76,7 +76,8 @@ namespace LuGG.GameArt.Editor.Commands
             [CliArg("width", "Image width in pixels.")] int width = ReviewDefaults.Width,
             [CliArg("height", "Image height in pixels.")] int height = ReviewDefaults.Height,
             [CliArg("turntable-frames", "Number of turntable frames for one turn around the Y axis; 0 writes none.")] int turntableFrames = ReviewDefaults.TurntableFrames,
-            [CliArg("background", "Background colour as a hex colour, e.g. #808080.")] string background = ReviewDefaults.Background)
+            [CliArg("background", "Background colour as a hex colour, e.g. #808080.")] string background = ReviewDefaults.Background,
+            [CliArg("environment", "What the asset can reflect: flat (nothing; metal looks grey) or studio (a grey sky with a bright band at the horizon and a dark ground).")] string environment = ReviewDefaults.Environment)
         {
             return Run(cmd, () =>
             {
@@ -88,6 +89,7 @@ namespace LuGG.GameArt.Editor.Commands
                     Height = height,
                     TurntableFrames = turntableFrames,
                     Background = background,
+                    Environment = environment,
                 };
                 foreach (var image in ReviewRenderer.Render(ModelSource.Resolve(asset), request))
                     cmd.Result.WriteRecord(image);

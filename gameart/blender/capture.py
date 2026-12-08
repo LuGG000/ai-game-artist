@@ -35,7 +35,7 @@ VIEWS = {
 AXIS_VIEWS = ("front", "back", "left", "right", "top")  # The views whose image is a flat projection.
 
 # Data-blocks a stage can create, in an order that lets each one be removed after the ones that use it.
-_DATA_COLLECTIONS = ("scenes", "objects", "meshes", "cameras", "materials", "images", "worlds")
+_DATA_COLLECTIONS = ("scenes", "objects", "meshes", "cameras", "lights", "materials", "images", "worlds")
 
 
 class Part(NamedTuple):
@@ -159,8 +159,11 @@ def render_to_array(stage):
 class Stage:
     """A temporary scene that shows evaluated copies of an object and its child meshes."""
 
-    def __init__(self, obj, transparent=False):
-        mesh_objects = ([obj] if obj.type == "MESH" else []) + [c for c in obj.children_recursive if c.type == "MESH"]
+    def __init__(self, obj, transparent=False, exclude=()):
+        left_out = {part for excluded in exclude for part in (excluded, *excluded.children_recursive)}
+        mesh_objects = [
+            part for part in (obj, *obj.children_recursive) if part.type == "MESH" and part not in left_out
+        ]
         if not mesh_objects:
             raise ValueError(f"Object '{obj.name}' has no mesh geometry")
 
@@ -272,11 +275,14 @@ def object_bounds(obj):
 
 
 @contextmanager
-def temporary_scene(obj, transparent=False):
-    """Yield a Stage for an object and remove every data-block it created when the block ends."""
+def temporary_scene(obj, transparent=False, exclude=()):
+    """Yield a Stage for an object and remove every data-block it created when the block ends.
+
+    exclude: objects below obj that are left out together with their children.
+    """
     before = {name: set(getattr(bpy.data, name).keys()) for name in _DATA_COLLECTIONS}
     try:
-        yield Stage(obj, transparent)
+        yield Stage(obj, transparent, exclude)
     finally:
         for name in _DATA_COLLECTIONS:
             collection = getattr(bpy.data, name)

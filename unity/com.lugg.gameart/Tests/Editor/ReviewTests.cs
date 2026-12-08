@@ -100,6 +100,79 @@ namespace LuGG.GameArt.Editor.Tests
         }
 
         [Test]
+        public void UnknownEnvironment_IsRejected()
+        {
+            var exception = Assert.Throws<ArtCommandException>(() => ReviewEnvironment.Validate("forest"));
+
+            Assert.AreEqual(ExitCode.InvalidUsage, exception.Code);
+            StringAssert.Contains("forest", exception.Message);
+        }
+
+        [Test]
+        public void StudioEnvironment_IsBrightAtTheHorizonAndDarkBelow()
+        {
+            var justAboveHorizon = ReviewEnvironment.StudioValue(new Vector3(1f, 0.1f, 0f));
+
+            Assert.Greater(justAboveHorizon, 1f);
+            Assert.AreEqual(0.3f, ReviewEnvironment.StudioValue(Vector3.up), Tolerance);
+            Assert.AreEqual(0.08f, ReviewEnvironment.StudioValue(Vector3.down), Tolerance);
+            Assert.Less(ReviewEnvironment.StudioValue(new Vector3(0f, -0.2f, 1f)), 0.2f);
+        }
+
+        [Test]
+        public void StudioEnvironment_GivesPolishedMetalContrastThatFlatDoesNot()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+                Assert.Ignore("The project does not use the Universal Render Pipeline.");
+            var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            var material = new Material(shader);
+            try
+            {
+                ball.name = "ReviewBall";
+                material.SetFloat("_Metallic", 1f);
+                material.SetFloat("_Smoothness", 0.9f);
+                ball.GetComponent<Renderer>().sharedMaterial = material;
+
+                var flat = ObjectContrast(ball.name, ReviewEnvironment.Flat);
+                var studio = ObjectContrast(ball.name, ReviewEnvironment.Studio);
+
+                Assert.Greater(studio, 0.3f, "A polished ball must show the bright band and the dark ground.");
+                Assert.Greater(studio, flat + 0.15f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(ball);
+                Object.DestroyImmediate(material);
+            }
+        }
+
+        /// <summary>Brightest minus darkest grey on the vertical centre line of the object.</summary>
+        float ObjectContrast(string name, string environment)
+        {
+            var images = ReviewRenderer.Render(ModelSource.Resolve(name), new ReviewRequest
+            {
+                OutputDirectory = Path.Combine(outputDirectory, environment),
+                Views = "front",
+                Width = 64,
+                Height = 64,
+                Environment = environment,
+            });
+            var texture = new Texture2D(2, 2);
+            try
+            {
+                Assert.IsTrue(texture.LoadImage(File.ReadAllBytes(images[0].Path)), images[0].Path);
+                var greys = Enumerable.Range(texture.height / 4, texture.height / 2)
+                    .Select(row => texture.GetPixel(texture.width / 2, row).grayscale).ToList();
+                return greys.Max() - greys.Min();
+            }
+            finally
+            {
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        [Test]
         public void Render_WritesOneLitImagePerViewAndTurntableFrame()
         {
             var scene = SceneManager.GetActiveScene();

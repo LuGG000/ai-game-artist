@@ -13,6 +13,7 @@ namespace LuGG.GameArt.Editor
         internal const int Height = 768;
         internal const int TurntableFrames = 0;
         internal const string Background = "#808080";
+        internal const string Environment = ReviewEnvironment.Flat;
 
         internal const float VerticalFieldOfView = 30f;
 
