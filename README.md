@@ -66,6 +66,7 @@ The skills in `skills/` tell an agent how to use the toolkit. Start with `toolbo
 | `tiling-material` | Bake and check textures that repeat without seams |
 | `modular-kit` | Check kit pieces and their seams against a grid |
 | `rig-and-skin` | Build an armature, bind, check weights, test deformation in poses |
+| `animation-clips` | Measure animation clips (length, loop, ground, skin) and render them as strips of frames and videos |
 | `lod-and-collision` | LOD levels, collision meshes, pivot, sockets |
 | `export-asset` | Export with a check of the exported file against the source |
 | `import-3d-asset`, `review-rig` | Import into Unity; render the asset isolated for review |

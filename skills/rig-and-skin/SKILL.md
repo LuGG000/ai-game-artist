@@ -55,6 +55,7 @@ to `--output` or to stdout as one line that starts with `gameart `. Headless, `r
 6. Export the armature as the asset root with the `export-asset` skill; for a skinned glTF the profile needs
    `export.skinning`, `export.deform_bones_only`, `export.animations` and `export.rest_position`. Read `skins` and
    `joints` in `export_checks`.
+7. When the asset gets animation clips, continue with the `animation-clips` skill.
 
 ## Rules
 

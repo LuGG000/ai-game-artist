@@ -42,6 +42,10 @@ IDS = frozenset("""
     quad_skew_max_degrees face_planarity_max_degrees edge_length_min edge_length_max edge_length_mean
     joint_names joint_loops joint_loops_min
     vertex_valence_max triangle_face_min_angle_degrees shells shell_intersections self_intersections
+    animation_names animation_seconds animation_start_seconds clip_first_frame clip_frames clip_frames_per_second clip_seconds clip_loop_gap
+    clip_lowest_point_min clip_lowest_point_max clip_volume_ratio_min clip_volume_ratio_max clip_stretch_max
+    clip_compress_max clip_self_intersections_max clip_face_flips_max clip_frames_without_contact
+    clip_contact_speed_mean clip_contact_speed_max
     palette_unmatched_share palette_unmatched_colors palette_visible_samples
 """.split())
 

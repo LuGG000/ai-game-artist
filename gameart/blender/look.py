@@ -7,6 +7,7 @@ at the horizon, which gives metal and glossy paint something to reflect. The ass
 its collision objects are left out; naming a LOD level renders that level alone.
 """
 import math
+from contextlib import contextmanager
 from pathlib import Path
 
 import bpy
@@ -79,8 +80,7 @@ def _aim(light, camera, rig):
     light.data.energy = energy
 
 
-def render_review(obj, views, output_dir, environment, size=DEFAULT_SIZE):
-    """Render shaded pictures `<asset>_look_<view>.png` and return {"object", "environment", "files"}."""
+def check_arguments(views, environment, size):
     unknown = [view for view in views if view not in capture.VIEWS]
     if unknown or not views:
         raise ValueError(f"Views must be out of {list(capture.VIEWS)}, not {unknown or views}")
@@ -88,19 +88,38 @@ def render_review(obj, views, output_dir, environment, size=DEFAULT_SIZE):
         raise ValueError(f"--environment must be one of {list(ENVIRONMENTS)}, not '{environment}'")
     if size < 1:
         raise ValueError("The picture size must be positive")
+
+
+@contextmanager
+def photo_rig(shown, environment):
+    """Yield (stage, frame) for an object as it stands now, in the review light.
+
+    frame(view, size) points the camera and the two lights along a view; stage.render(path) takes the picture.
+    """
+    with capture.temporary_scene(shown, exclude=unseen_parts(shown)) as stage:
+        stage.scene.eevee.taa_render_samples = RENDER_SAMPLES
+        _world(stage.scene, environment)
+        key, fill = _add_light(stage, "GameArtKey"), _add_light(stage, "GameArtFill")
+
+        def frame(view, size):
+            stage.frame(view, size)
+            _aim(key, stage.camera, KEY_LIGHT)
+            _aim(fill, stage.camera, FILL_LIGHT)
+
+        yield stage, frame
+
+
+def render_review(obj, views, output_dir, environment, size=DEFAULT_SIZE):
+    """Render shaded pictures `<asset>_look_<view>.png` and return {"object", "environment", "files"}."""
+    check_arguments(views, environment, size)
     # An asset shows its level 0; a LOD level that is named itself is shown alone, to judge that level.
     shown = obj if asset_root(obj) is not obj else asset_root(obj)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     files = []
-    with capture.temporary_scene(shown, exclude=unseen_parts(shown)) as stage:
-        stage.scene.eevee.taa_render_samples = RENDER_SAMPLES
-        _world(stage.scene, environment)
-        key, fill = _add_light(stage, "GameArtKey"), _add_light(stage, "GameArtFill")
+    with photo_rig(shown, environment) as (stage, frame):
         for view in views:
-            stage.frame(view, size)
-            _aim(key, stage.camera, KEY_LIGHT)
-            _aim(fill, stage.camera, FILL_LIGHT)
+            frame(view, size)
             path = output_dir / f"{shown.name}_look_{view}.png"
             stage.render(path)
             files.append(str(path))
