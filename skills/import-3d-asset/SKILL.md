@@ -31,6 +31,10 @@ prefab is not static. Every value comes from the game's art profile or from the 
    - `--collision-objects "*_COL"` turns the child objects whose name matches the glob into mesh colliders on
      those objects and removes their renderers; `--collision-convex true` makes the colliders convex. Use the
      pattern the game's profile names its collision meshes with (`collision.name`).
+   - `--animator-controller Assets/<folder>/AC_<name>.controller --animator-default <clip>` writes an Animator
+     Controller with one state per animation clip of the model and no transitions, and gives it to the
+     prefab's Animator. The clips of a model are only stored in it; without a controller the prefab plays
+     none. Which clip it starts in is the game's choice; when to change is the game's logic.
    - `--lod-screen-heights` needs child objects named `<name>_LOD0`, `<name>_LOD1`, ... in the model and exactly
      one decreasing height per level. Without such children the command fails; name the levels in the source
      model and export again.

@@ -25,6 +25,10 @@ namespace LuGG.GameArt.Editor
             var prefabPath = ResolvePrefabPath(request);
             if (request.TargetSize <= 0f)
                 throw ArtCommandException.InvalidUsage("--target-size must be greater than zero.");
+            if ((request.AnimatorController == null) != (request.AnimatorDefault == null))
+                throw ArtCommandException.InvalidUsage(
+                    "--animator-controller and --animator-default are given together: a controller needs the clip it starts in.");
+            var controllerPath = request.AnimatorController == null ? null : AnimationClips.ResolveControllerPath(request.AnimatorController);
 
             var model = ImportModel(request.Source, modelPath);
             var result = new ModelImportResult
@@ -37,7 +41,7 @@ namespace LuGG.GameArt.Editor
 
             if (prefabPath != null)
             {
-                SavePrefab(model, prefabPath, request, result);
+                SavePrefab(model, modelPath, prefabPath, controllerPath, request, result);
                 result.PrefabPath = prefabPath;
             }
 
@@ -51,7 +55,7 @@ namespace LuGG.GameArt.Editor
             {
                 if (request.ConfiguresPrefab)
                     throw ArtCommandException.InvalidUsage(
-                        "--target-size, --collider, --lod-screen-heights, --static and --collision-objects configure the prefab; pass --prefab.");
+                        "--target-size, --collider, --lod-screen-heights, --static, --collision-objects and --animator-controller configure the prefab; pass --prefab.");
                 return null;
             }
 
@@ -76,7 +80,8 @@ namespace LuGG.GameArt.Editor
         }
 
         /// <summary>Saves an instance of the model with the requested settings as a prefab variant and records what was applied.</summary>
-        static void SavePrefab(GameObject model, string prefabPath, ModelImportRequest request, ModelImportResult result)
+        static void SavePrefab(GameObject model, string modelPath, string prefabPath, string controllerPath,
+            ModelImportRequest request, ModelImportResult result)
         {
             ArtPaths.EnsureAssetFolder(Path.GetDirectoryName(prefabPath).Replace('\\', '/'));
             using (var preview = new PreviewSceneScope())
@@ -93,6 +98,12 @@ namespace LuGG.GameArt.Editor
                 PrefabAuthoring.AddCollider(instance, request.Collider, lods);
                 if (request.MakeStatic)
                     PrefabAuthoring.MakeStatic(instance);
+                if (controllerPath != null)
+                {
+                    var controller = AnimationClips.Wire(instance, AnimationClips.OfModel(modelPath), controllerPath, request.AnimatorDefault);
+                    result.AnimatorController = controllerPath;
+                    result.AnimationClips = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(controller.animationClips, clip => clip.name));
+                }
 
                 PrefabUtility.SaveAsPrefabAsset(instance, prefabPath, out var success);
                 if (!success)

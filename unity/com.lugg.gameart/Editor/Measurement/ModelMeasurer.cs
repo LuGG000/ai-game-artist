@@ -69,6 +69,11 @@ namespace LuGG.GameArt.Editor
             values["skinned_meshes"] = skinned.Length;
             values["bones"] = skinned.SelectMany(renderer => renderer.bones).Where(bone => bone != null).Distinct().Count();
             values["blend_shapes"] = skinned.Where(renderer => renderer.sharedMesh != null).Sum(renderer => renderer.sharedMesh.blendShapeCount);
+            var clips = AnimationClips.Playable(root);
+            values["animation_clips"] = clips.Count;
+            values["animation_clip_names"] = clips.Select(clip => clip.name).ToList();
+            values["animation_clip_seconds"] = clips.Select(clip => Math.Round(clip.length, Precision)).ToList();
+            values["animation_default_clip"] = AnimationClips.DefaultClip(root);
             values["meshes_readable"] = meshes.Count(mesh => mesh.isReadable);
             values["importer"] = importer;
             values["missing_materials"] = materials.MissingSlots;

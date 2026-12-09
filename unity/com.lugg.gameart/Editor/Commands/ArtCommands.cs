@@ -32,7 +32,7 @@ namespace LuGG.GameArt.Editor.Commands
         [CliGroupCommand(Group,
             "Copy a GLB, glTF or FBX file into the project and import it (GLB and glTF through glTFast). With prefab, also save a prefab variant of " +
             "the model with the requested settings; without it the other options are refused. Nothing is assumed: no scaling, no collider, " +
-            "no LOD group, not static, no collision objects. LOD levels are the child objects named with the suffix _LOD0, _LOD1, ... Overwrites the files it wrote " +
+            "no LOD group, not static, no collision objects, no Animator Controller. LOD levels are the child objects named with the suffix _LOD0, _LOD1, ... Overwrites the files it wrote " +
             "on an earlier run, so it can be repeated. Not undoable via Ctrl+Z.",
             Tags = new[] { "assets/import" }, Effect = CommandEffect.Destructive)]
         internal static ExitCode Import(CommandContext cmd,
@@ -44,7 +44,9 @@ namespace LuGG.GameArt.Editor.Commands
             [CliArg("lod-screen-heights", "Comma separated screen-relative transition heights, one per LOD level, decreasing, e.g. 0.6,0.3,0.1. Builds a LODGroup from the _LOD0, _LOD1, ... child objects. Needs prefab.")] string lodScreenHeights = null,
             [CliArg("static", "Mark the prefab and its children static. Needs prefab.")] bool isStatic = false,
             [CliArg("collision-objects", "Glob on the names of child objects that are collision meshes, e.g. *_COL. Each becomes a mesh collider on that object and is no longer rendered. Needs prefab.")] string collisionObjects = null,
-            [CliArg("collision-convex", "Make the mesh colliders created by collision-objects convex.")] bool collisionConvex = false)
+            [CliArg("collision-convex", "Make the mesh colliders created by collision-objects convex.")] bool collisionConvex = false,
+            [CliArg("animator-controller", "Asset path, ending in .controller, of an Animator Controller to write for the animation clips of the model: one state per clip, no transitions. The prefab's Animator gets it. Needs prefab and animator-default.")] string animatorController = null,
+            [CliArg("animator-default", "Name of the clip the controller starts in.")] string animatorDefault = null)
         {
             return Run(cmd, () =>
             {
@@ -59,6 +61,8 @@ namespace LuGG.GameArt.Editor.Commands
                     MakeStatic = isStatic,
                     CollisionObjects = collisionObjects,
                     CollisionConvex = collisionConvex,
+                    AnimatorController = animatorController,
+                    AnimatorDefault = animatorDefault,
                 };
                 cmd.Result.Write(ModelImportService.Import(request));
             });
@@ -67,7 +71,8 @@ namespace LuGG.GameArt.Editor.Commands
         [CliGroupCommand(Group,
             "Render a model or scene GameObject isolated in a preview scene with its own lights, flat ambient colour and no shadows, so the images " +
             "do not depend on the open scene. Writes <name>_<view>.png per view and <name>_turntable_<nn>.png per turntable frame, auto-framed " +
-            "from the bounds, and returns the files written. The object faces +Z: front is the camera on +Z, right on +X, top looks down with +Z up.",
+            "from the bounds, and returns the files written. With clip, also writes <name>_<clip>_<view>.png per view: clip-frames frames of that " +
+            "animation clip side by side, from a camera that holds the whole clip. The object faces +Z: front is the camera on +Z, right on +X, top looks down with +Z up.",
             Tags = new[] { "capture" }, Effect = CommandEffect.Idempotent)]
         internal static ExitCode Review(CommandContext cmd,
             [CliArg("asset", "Asset path starting with Assets/ (or Packages/), or the name or hierarchy path of a scene GameObject.", Required = true)] string asset,
@@ -77,7 +82,9 @@ namespace LuGG.GameArt.Editor.Commands
             [CliArg("height", "Image height in pixels.")] int height = ReviewDefaults.Height,
             [CliArg("turntable-frames", "Number of turntable frames for one turn around the Y axis; 0 writes none.")] int turntableFrames = ReviewDefaults.TurntableFrames,
             [CliArg("background", "Background colour as a hex colour, e.g. #808080.")] string background = ReviewDefaults.Background,
-            [CliArg("environment", "What the asset can reflect: flat (nothing; metal looks grey) or studio (a grey sky with a bright band at the horizon and a dark ground).")] string environment = ReviewDefaults.Environment)
+            [CliArg("environment", "What the asset can reflect: flat (nothing; metal looks grey) or studio (a grey sky with a bright band at the horizon and a dark ground).")] string environment = ReviewDefaults.Environment,
+            [CliArg("clip", "Name of an animation clip the asset's Animator can play; needs clip-frames.")] string clip = null,
+            [CliArg("clip-frames", "Frames of the clip a strip shows, spread evenly from its start to its end; at least 2.")] int clipFrames = 0)
         {
             return Run(cmd, () =>
             {
@@ -90,6 +97,8 @@ namespace LuGG.GameArt.Editor.Commands
                     TurntableFrames = turntableFrames,
                     Background = background,
                     Environment = environment,
+                    Clip = clip,
+                    ClipFrames = clipFrames,
                 };
                 foreach (var image in ReviewRenderer.Render(ModelSource.Resolve(asset), request))
                     cmd.Result.WriteRecord(image);

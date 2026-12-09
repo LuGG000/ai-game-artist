@@ -20,6 +20,12 @@ namespace LuGG.GameArt.Editor
 
         internal string Environment { get; set; } = ReviewDefaults.Environment;
 
+        /// <summary>Name of the animation clip to render as strips of frames; null renders none.</summary>
+        internal string Clip { get; set; }
+
+        /// <summary>Frames a strip of the clip shows.</summary>
+        internal int ClipFrames { get; set; }
+
         internal Color ParseBackground()
         {
             if (!ColorUtility.TryParseHtmlString(Background, out var color))
@@ -33,6 +39,10 @@ namespace LuGG.GameArt.Editor
     {
         [JsonProperty("view")]
         public string View { get; set; }
+
+        /// <summary>The animation clip a strip shows; absent for a picture of the rest pose.</summary>
+        [JsonProperty("clip", NullValueHandling = NullValueHandling.Ignore)]
+        public string Clip { get; set; }
 
         [JsonProperty("path")]
         public string Path { get; set; }

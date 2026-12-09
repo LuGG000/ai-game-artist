@@ -88,6 +88,9 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `skinned_meshes` | integer | Skinned mesh renderers | unity |
 | `bones` | integer | Unity: distinct bone transforms used by the skinned mesh renderers. Blender: bones of the armature | blender, unity |
 | `blend_shapes` | integer | Blend shapes summed over the skinned meshes | unity |
+| `animation_clips` | integer | Animation clips the Animators of the object can play, through their controllers. 0 for a model whose clips are not wired to a controller (`art import --animator-controller`) | unity |
+| `animation_clip_names`, `animation_clip_seconds` | list | Names and lengths of those clips, in the order of the controller | unity |
+| `animation_default_clip` | string | The clip of the state the controller starts in; empty without one | unity |
 | `colliders` | integer | Collider components | unity |
 | `collider_types` | list of strings | Distinct collider component type names, sorted | unity |
 | `lod_levels` | integer | LOD levels. Unity: of the LODGroup, 0 without one. Blender: the children of the asset root that carry the level property `gameart_lod_level`, level 0 included | blender, unity |
