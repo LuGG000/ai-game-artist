@@ -226,6 +226,19 @@ def build_report(asset, source, measurements, profile=None, class_name=None, tar
     return report
 
 
+def brief_report(report):
+    """The report an agent reads: no measurements, and of the rules only those that did not pass.
+
+    The full report stays the document of record; this one costs a fraction of its tokens. `passed_rules` counts the
+    rules that passed.
+    """
+    open_rules = [rule for rule in report["rules"] if rule["status"] != "pass"]
+    brief = {key: value for key, value in report.items() if key not in ("measurements", "rules")}
+    brief["rules"] = open_rules
+    brief["passed_rules"] = len(report["rules"]) - len(open_rules)
+    return brief
+
+
 def combine_reports(reports):
     """One verdict per rule over the reports of one asset, in the order the rules first appear.
 

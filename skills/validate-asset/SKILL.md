@@ -25,6 +25,8 @@ wrote it.
    ```
    python -m gameart evaluate --measurements <dir>/<name>.unity.json --profile <path to art-profile.json> [--class <class>] [--target <target>]
    ```
+   Add `--brief` to read only the rules that did not pass, without the measurements (the exit code stays the same);
+   leave it out when you need a number that passed.
    Exit code 0 means passed (or not judged), 1 means at least one error rule failed, 2 means the profile could not
    be applied.
 4. Report each rule with `status` `fail` and its `value` against its `constraint`. A rule with status

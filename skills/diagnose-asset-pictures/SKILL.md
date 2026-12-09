@@ -16,6 +16,9 @@ skill); none is assumed. The modes, colours and options are in `docs/diagnostics
    ```
    blender --background --factory-startup <asset>.blend --python gameart/blender/run.py -- diagnose --object <name> --mode <modes> --views three_quarter,front --output-dir <dir>
    ```
+   Every picture you open costs tokens. Add `--sheet` to get one contact sheet per mode (`sheets` in the result)
+   and open that instead of each view; use `--size 384` while you iterate and the default size for the last look.
+
    | Question | Mode |
    |---|---|
    | Are faces flipped? Red is a back face | `face_orientation` |
