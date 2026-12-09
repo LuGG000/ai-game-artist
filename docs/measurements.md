@@ -74,6 +74,16 @@ The same id means the same thing in every source, so one rule can be checked in 
 | `textures_non_power_of_two` | integer | Textures whose width or height is not a power of two | gltf, unity |
 | `image_mime_types` | list of strings | MIME type declared for every image | gltf |
 | `animations` | integer | Number of animations | gltf |
+| `animation_names` | list of strings | Names of the animations, in the order of the file | gltf |
+| `animation_seconds` | list of numbers | Length of every animation, in the same order: the time of its last key minus that of its first | gltf |
+| `animation_start_seconds` | list of numbers | Time of the first key of every animation. Not 0 when the action did not start on frame 0: Blender's exporter writes a key at frame / frames per second, and an engine plays the clip from time 0 | gltf |
+| `clip_first_frame` | integer | Frame of the first key of the action; see `animation_start_seconds` for why a game wants 0 | blender |
+| `clip_frames`, `clip_frames_per_second`, `clip_seconds` | number | Length of an action: last frame minus first frame, the frame rate of the scene, and the two divided. Command `clip-check`, one document per action, asset `<armature>\|<action>` | blender |
+| `clip_loop_gap` | number | Largest distance in Blender units between where a vertex of the skin is on the first and on the last frame; 0 for a clip that loops | blender |
+| `clip_lowest_point_min`, `clip_lowest_point_max` | number | Height of the lowest point of the skin above the ground, the plane through the origin of the armature: the lowest and the highest value over the frames. Negative: the skin sinks into the ground | blender |
+| `clip_volume_ratio_min`, `clip_volume_ratio_max`, `clip_stretch_max`, `clip_compress_max`, `clip_self_intersections_max`, `clip_face_flips_max` | number | The `pose_*` measurement of the same name taken on every frame, and its worst value; with several skinned meshes, over all of them | blender |
+| `clip_contact_speed_mean`, `clip_contact_speed_max` | number | Speed along the ground, in Blender units per second, of the vertices that are within the contact height of the ground on two frames in a row: the mean over the frame steps and the largest. 0 for feet that stand; for a walk on the spot it is the speed the engine must move the figure at. Only with a contact height (`--contact-height`, `animation.contact_height`); missing when nothing ever touches the ground | blender |
+| `clip_frames_without_contact` | integer | Frame steps in which no vertex is within the contact height of the ground. Only with a contact height | blender |
 | `skins` | integer | Number of skins | gltf |
 | `skinned_meshes` | integer | Skinned mesh renderers | unity |
 | `bones` | integer | Unity: distinct bone transforms used by the skinned mesh renderers. Blender: bones of the armature | blender, unity |

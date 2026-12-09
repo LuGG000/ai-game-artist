@@ -71,7 +71,8 @@ one run, and the asset can be rebuilt from its model script and the profile.
 
 - A dense or generated mesh first goes through `retopo` and `edge-flow` (`retopology` skill).
 - A character or anything that deforms: `rig-build`, `rig-bind`, `rig-check`, `rig-pose-test` before the export
-  (`rig-and-skin` skill).
+  (`rig-and-skin` skill). Animation clips: `clip-check` and `clip-look` on every action (`animation-clips`
+  skill).
 - A piece of a modular kit: `kit-check` for the piece and its seams (`modular-kit` skill).
 - A tiling texture: `tile-bake` and `tile-check` (`tiling-material` skill).
 

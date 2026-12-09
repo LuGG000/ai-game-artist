@@ -15,7 +15,9 @@ only file you write is the critique file.
 2. Make your own pictures; do not rely on pictures the builder chose.
    - Blender stage: `run.py -- look --object NAME --environment studio --output-dir DIR` on the asset's .blend
      file (shaded, with the materials; `studio` gives metal and gloss something to reflect, `flat` is even
-     light). Add `diagnose --mode wireframe` when a question is about the mesh.
+     light). Add `diagnose --mode wireframe` when a question is about the mesh. For an animated asset render
+     every clip as strips of frames: `run.py -- clip-look --object ARMATURE --all-actions --frames 6 --views
+     left,three_quarter --environment studio --output-dir DIR`, and measure it with `clip-check`.
    - Engine stage (Unity): `unity command art review --asset <prefab> --output-dir DIR --environment studio`.
    Look at every picture.
 3. Measure what the style guide states as a measure, instead of estimating it: sizes and thickness of parts

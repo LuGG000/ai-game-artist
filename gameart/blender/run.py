@@ -6,6 +6,8 @@ Each command lives in the module that implements it; `run.py -- <command> --help
 
     apply-transforms   Bake location, rotation or scale into the mesh (pivot.py)
     bake               Bake maps to textures, self or high-to-low (bake.py)
+    clip-check         Play animation clips and measure length, loop, ground and skin (clips.py)
+    clip-look          Render animation clips shaded: a strip of frames and a video (clips.py)
     collision          Build the collision mesh of an asset and measure how tightly it fits (collision.py)
     diagnose           Render diagnostic pictures that show modelling defects (diagnostics.py)
     edge-flow          Measure the edge flow of meshes: poles, loops, quad quality (retopo.py)
@@ -47,6 +49,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from gameart.blender import bake  # noqa: E402
 from gameart.blender import cli  # noqa: E402
+from gameart.blender import clips  # noqa: E402
 from gameart.blender import collision  # noqa: E402
 from gameart.blender import diagnostics  # noqa: E402
 from gameart.blender import export  # noqa: E402
@@ -66,6 +69,7 @@ from gameart.blender import uv  # noqa: E402
 
 COMMAND_MODULES = (
     bake,
+    clips,
     collision,
     diagnostics,
     export,

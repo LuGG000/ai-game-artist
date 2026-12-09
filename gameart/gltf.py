@@ -82,6 +82,7 @@ def measure(path, validator=None):
 
     sizes, unknown, non_power_of_two = _texture_sizes(document, path.parent, binary)
     material_documents = document.get("materials", [])
+    animation_times = [_animation_times(document, animation) for animation in document.get("animations", [])]
     measurements = {
         "name": _asset_name(document, path),
         "triangles": triangles,
@@ -97,6 +98,9 @@ def measure(path, validator=None):
         "textures_non_power_of_two": non_power_of_two,
         "image_mime_types": [image.get("mimeType", "") for image in document.get("images", [])],
         "animations": len(document.get("animations", [])),
+        "animation_names": [animation.get("name", "") for animation in document.get("animations", [])],
+        "animation_seconds": [round(end - start, 6) for start, end in animation_times],
+        "animation_start_seconds": [round(start, 6) for start, _ in animation_times],
         "skins": len(document.get("skins", [])),
         "uv_sets_max": uv_sets_max,
         "has_tangents": 0 < primitives == with_tangents,
@@ -132,6 +136,15 @@ def inspect_with_gltf_transform(path, tools_dir):
     for name, body in zip(sections[1::2], sections[2::2]):
         tables[name.lower()] = list(csv.DictReader(io.StringIO(body.strip())))
     return tables
+
+
+def _animation_times(document, animation):
+    """(time of the first key, time of the last key) of an animation, from the time accessors of its samplers."""
+    accessors = document.get("accessors", [])
+    times = [accessors[sampler["input"]] for sampler in animation.get("samplers", []) if "input" in sampler]
+    starts = [accessor["min"][0] for accessor in times if accessor.get("min")]
+    ends = [accessor["max"][0] for accessor in times if accessor.get("max")]
+    return min(starts, default=0.0), max(ends, default=0.0)
 
 
 def pack_with_gltfpack(source, destination, gltfpack, extra_args=()):

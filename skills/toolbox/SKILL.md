@@ -72,6 +72,7 @@ MCP servers in a running session.
 | Tiling textures | `tiling-material` |
 | Modular kit pieces | `modular-kit` |
 | Rig, skin, deformation | `rig-and-skin` |
+| Animation clips: measure, strips of frames, video | `animation-clips` |
 | LOD levels, collision, pivot, sockets | `lod-and-collision` |
 | Export and verify the file | `export-asset` |
 | Import into Unity, review pictures there | `import-3d-asset`, `review-rig` |

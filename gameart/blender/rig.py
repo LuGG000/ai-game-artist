@@ -500,19 +500,19 @@ def pose_test(mesh, poses, pictures=None):
         raise ValueError(f"Pose names must be unique: {names}")
 
     results = []
-    with cli.restored_selection(), _restored_pose(armature):
-        _reset_pose(armature)
-        rest = _Evaluated(mesh)
-        rest_normals = _face_normals(rest, rest.points)
-        weld = _weld_ids(rest.points)
+    with cli.restored_selection(), restored_pose(armature):
+        reset_pose(armature)
+        rest = Evaluated(mesh)
+        rest_normals = face_normals(rest, rest.points)
+        weld = weld_ids(rest.points)
         rest_self = _self_intersections(rest, rest.points, weld)
         for pose in poses:
-            _apply_pose(armature, pose)
-            posed = _Evaluated(mesh)
+            apply_pose(armature, pose)
+            posed = Evaluated(mesh)
             results.append(
                 {
                     "name": pose["name"],
-                    "measurements": _pose_measurements(armature, rest, rest_normals, posed, weld),
+                    "measurements": pose_measurements(armature, rest, rest_normals, posed, weld),
                     "pictures": _render_pose(mesh, pose["name"], pictures) if pictures else [],
                 }
             )
@@ -524,7 +524,7 @@ def pose_test(mesh, poses, pictures=None):
     }
 
 
-class _Evaluated:
+class Evaluated:
     """The evaluated mesh of an object in world space: positions, topology and the weights of the vertex groups."""
 
     def __init__(self, obj):
@@ -553,7 +553,7 @@ class _Evaluated:
         return float(np.einsum("ij,ij->i", corners[:, 0], np.cross(corners[:, 1], corners[:, 2])).sum() / 6.0)
 
 
-def _face_normals(evaluated, points):
+def face_normals(evaluated, points):
     corners = points[evaluated.triangles]
     normals = np.zeros((len(evaluated.face_size), 3))
     np.add.at(normals, evaluated.triangle_face, np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]))
@@ -561,7 +561,7 @@ def _face_normals(evaluated, points):
     return normals / np.where(length > 0, length, 1.0)
 
 
-def _weld_ids(points):
+def weld_ids(points):
     """An id per vertex; vertices at the same position have the same id."""
     return np.unique(np.round(points / WELD_DISTANCE), axis=0, return_inverse=True)[1].ravel()
 
@@ -576,7 +576,7 @@ def _self_intersections(evaluated, points, weld):
     return int((~shared).sum())
 
 
-def _pose_measurements(armature, rest, rest_normals, posed, weld):
+def pose_measurements(armature, rest, rest_normals, posed, weld):
     measurements = {}
     if rest.closed and abs(rest.volume) > 0.0:
         measurements["pose_volume_ratio"] = round(posed.volume / rest.volume, DECIMALS)
@@ -611,7 +611,7 @@ def _face_flips(armature, rest, rest_normals, posed):
         rotations = np.array([_pose_rotation(armature, rest.group_names[column]) for column in columns])
         moved = np.einsum("fij,fj->fi", rotations[dominant], rest_normals)
         expected = np.where((face_weights.max(axis=1) > WEIGHT_TOLERANCE)[:, None], moved, rest_normals)
-    return int((np.einsum("ij,ij->i", _face_normals(posed, posed.points), expected) < 0).sum())
+    return int((np.einsum("ij,ij->i", face_normals(posed, posed.points), expected) < 0).sum())
 
 
 def _pose_rotation(armature, bone_name):
@@ -623,7 +623,7 @@ def _pose_rotation(armature, bone_name):
 
 
 @contextmanager
-def _restored_pose(armature):
+def restored_pose(armature):
     """Put the armature in pose position without animation for the block; restore everything it changes afterwards."""
     scene = bpy.context.scene
     data = armature.animation_data
@@ -660,7 +660,7 @@ def _restored_pose(armature):
         bpy.context.view_layer.update()
 
 
-def _reset_pose(armature):
+def reset_pose(armature):
     for bone in armature.pose.bones:
         bone.location = (0.0, 0.0, 0.0)
         bone.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
@@ -670,8 +670,8 @@ def _reset_pose(armature):
     bpy.context.view_layer.update()
 
 
-def _apply_pose(armature, pose):
-    _reset_pose(armature)
+def apply_pose(armature, pose):
+    reset_pose(armature)
     if "frame" in pose:
         data = armature.animation_data or armature.animation_data_create()
         data.action = bpy.data.actions[pose["action"]]
