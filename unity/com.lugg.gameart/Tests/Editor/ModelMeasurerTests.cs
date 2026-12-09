@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using Unity.Pipeline.Commands;
 using UnityEngine;
@@ -207,6 +208,32 @@ namespace LuGG.GameArt.Editor.Tests
             Assert.AreEqual(1, values["skinned_meshes"]);
             Assert.AreEqual(2, values["bones"]);
             Assert.AreEqual(0, values["blend_shapes"]);
+        }
+
+        [Test]
+        public void SkinnedMesh_IsMeasuredByItsVerticesInTheirPoseNotByTheRendererBounds()
+        {
+            var root = NewObject("Skinned");
+            var bone = NewObject("Bone").transform;
+            bone.SetParent(root.transform, false);
+            var mesh = Object.Instantiate(Cube("Source").GetComponent<MeshFilter>().sharedMesh);
+            mesh.boneWeights = Enumerable.Repeat(new BoneWeight { boneIndex0 = 0, weight0 = 1f }, mesh.vertexCount).ToArray();
+            mesh.bindposes = new[] { Matrix4x4.identity };
+            var renderer = root.AddComponent<SkinnedMeshRenderer>();
+            renderer.sharedMesh = mesh;
+            renderer.bones = new[] { bone };
+            renderer.rootBone = bone;
+            renderer.localBounds = new Bounds(Vector3.zero, Vector3.one * 5f); // as an importer widens it for animations
+
+            var rest = Measure(root);
+            bone.localPosition = new Vector3(0f, 1f, 0f);
+            var raised = Measure(root);
+
+            Assert.AreEqual(1.0, (double)rest["bounds_max"], Tolerance);
+            Assert.AreEqual(-0.5, (double)rest["pivot_to_lowest_point"], Tolerance);
+            Assert.AreEqual(1.0, (double)raised["bounds_y"], Tolerance);
+            Assert.AreEqual(0.5, (double)raised["pivot_to_lowest_point"], Tolerance);
+            Object.DestroyImmediate(mesh);
         }
 
         [Test]

@@ -180,7 +180,7 @@ Verified by tests, on a two-bone cylinder "arm" (8 sides, 0.1 m radius, 2 m long
 - Skinned export of a bent armature (rest pose), with and without deform bones only, and the missing-setting errors.
 
 Not verified: heat weighting that fails on a real non-manifold mesh (every mesh tried got weights, so the failed
-path was exercised with `envelope`), meshes with shape keys (the export of triangulated copies drops them), animated
-exports (`export.animations` true), rigs with several armatures in one asset, quaternion or other rotation modes in
-the pose file (rotations are Euler XYZ), meshes with millions of triangles, other Rigify metarigs than `human`, and
-Unity importing the skinned GLB.
+path was exercised with `envelope`), meshes with shape keys (the export of triangulated copies drops them), rigs
+with several armatures in one asset, quaternion or other rotation modes in the pose file (rotations are Euler XYZ),
+meshes with millions of triangles, and other Rigify metarigs than `human`. Animated exports and the Unity import of
+a skinned GLB are covered in `docs/export.md`.
