@@ -29,6 +29,14 @@ namespace LuGG.GameArt.Editor
         [JsonProperty("collision_objects")]
         public int CollisionObjects { get; set; }
 
+        /// <summary>The Animator Controller that was written; null when none was requested.</summary>
+        [JsonProperty("animator_controller")]
+        public string AnimatorController { get; set; }
+
+        /// <summary>Names of the clips the controller plays, one state each.</summary>
+        [JsonProperty("animation_clips")]
+        public string[] AnimationClips { get; set; } = new string[0];
+
         /// <summary>Measurements of the prefab, or of the model asset when no prefab was requested.</summary>
         [JsonProperty("measurement")]
         public MeasurementDocument Measurement { get; set; }

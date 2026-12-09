@@ -247,7 +247,8 @@ Import a GLB, glTF or FBX and save a prefab variant with the settings you pass. 
 assumed: no scaling, no collider, no LOD group, not static, no collision objects. LOD levels are the child
 objects named `<name>_LOD0`, `<name>_LOD1`, ...; their screen heights are passed with `--lod-screen-heights`.
 Child objects that are collision meshes are named with `--collision-objects "<glob>"`; they become mesh
-colliders and are not rendered:
+colliders and are not rendered. `--animator-controller <path> --animator-default <clip>` writes an Animator
+Controller with one state per animation clip of the model for the prefab:
 
 ```
 unity command art import --source C:/models/SM_Crate_01.glb --destination Assets/Art/Crate/SM_Crate_01.glb --prefab Assets/Art/Crate/SM_Crate_01.prefab --target-size 1 --collider box

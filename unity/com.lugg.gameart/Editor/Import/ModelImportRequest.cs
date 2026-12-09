@@ -27,7 +27,14 @@ namespace LuGG.GameArt.Editor
 
         internal bool CollisionConvex { get; set; }
 
+        /// <summary>Asset path of the Animator Controller to write for the clips of the model; null wires none.</summary>
+        internal string AnimatorController { get; set; }
+
+        /// <summary>Name of the clip the controller starts in; given together with the controller.</summary>
+        internal string AnimatorDefault { get; set; }
+
         internal bool ConfiguresPrefab =>
-            TargetSize.HasValue || Collider != ColliderKind.None || LodScreenHeights != null || MakeStatic || CollisionObjects != null;
+            TargetSize.HasValue || Collider != ColliderKind.None || LodScreenHeights != null || MakeStatic || CollisionObjects != null
+            || AnimatorController != null || AnimatorDefault != null;
     }
 }

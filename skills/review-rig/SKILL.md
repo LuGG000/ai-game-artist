@@ -20,10 +20,13 @@ gives the same picture in every project. Use it instead of scene screenshots whe
 2. Render. `--asset` is an asset path under `Assets/` or the name or hierarchy path of a scene object (a copy is
    rendered; the scene is not touched). `--output-dir` is created if needed:
    ```
-   unity command art review --asset Assets/<folder>/<name>.prefab --output-dir <dir> [--views front,back,left,right,top,three_quarter] [--width <px>] [--height <px>] [--turntable-frames <n>] [--background <hex>]
+   unity command art review --asset Assets/<folder>/<name>.prefab --output-dir <dir> [--views front,back,left,right,top,three_quarter] [--width <px>] [--height <px>] [--turntable-frames <n>] [--background <hex>] [--clip <name> --clip-frames <n>]
    ```
    The result lists the files written: `<name>_<view>.png` per view and `<name>_turntable_<nn>.png` per turntable
-   frame (one turn around the vertical axis, starting at the front).
+   frame (one turn around the vertical axis, starting at the front). With `--clip`, also
+   `<name>_<clip>_<view>.png` per view: `--clip-frames` frames of that animation clip side by side, from a
+   camera that holds the whole clip. The prefab needs an Animator Controller that plays the clip
+   (`art import --animator-controller`); `art measure` lists the clips as `animation_clip_names`.
 3. Open the images with the image-reading tool and look at them. The object faces +Z: `front` is the camera on
    +Z, `right` on +X, `top` looks straight down with +Z at the top of the image, `three_quarter` is front-right
    and above. The camera frames the bounds of the object, so size in the image is not size in the world; take

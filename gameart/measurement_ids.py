@@ -15,7 +15,8 @@ IDS = frozenset("""
     texture_size_used texel_density_min texel_density_max texel_density_mean custom_normals sharp_edges uv_seams
     has_tangents has_vertex_colors meshes primitives submeshes renderers texture_count texture_sizes
     texture_sizes_unknown texture_max_size textures_non_power_of_two image_mime_types animations skins
-    skinned_meshes bones blend_shapes colliders collider_types lod_levels lod_triangles lod_ratios
+    skinned_meshes bones blend_shapes animation_clips animation_clip_names animation_clip_seconds
+    animation_default_clip colliders collider_types lod_levels lod_triangles lod_ratios
     lod_surface_distance_max lod_base_color_error_mean lod_base_color_error_p95
     meshes_readable importer extensions_used extensions_required file_size_bytes validator_errors
     validator_warnings validator_infos validator_hints validator_messages export_triangles_delta

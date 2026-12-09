@@ -19,6 +19,7 @@ only file you write is the critique file.
      every clip as strips of frames: `run.py -- clip-look --object ARMATURE --all-actions --frames 6 --views
      left,three_quarter --environment studio --output-dir DIR`, and measure it with `clip-check`.
    - Engine stage (Unity): `unity command art review --asset <prefab> --output-dir DIR --environment studio`.
+     For an animated asset add `--clip NAME --clip-frames 6` for every clip `art measure` lists.
    Look at every picture.
 3. Measure what the style guide states as a measure, instead of estimating it: sizes and thickness of parts
    (`measure`, or read the bounds of a part with a short script), colour shares (`palette`), triangle counts,

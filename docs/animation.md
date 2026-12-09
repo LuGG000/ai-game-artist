@@ -48,7 +48,13 @@ the edge of one frame in pixels.
 ## In the file and in the engine
 
 `export` writes the actions when `export.animations` is true (`docs/export.md`); `gltf-measure` then reports
-`animations`, `animation_names`, `animation_seconds` and `animation_start_seconds`. The Unity import brings them in as clips of the model.
+`animations`, `animation_names`, `animation_seconds` and `animation_start_seconds`. The Unity import brings them in as clips of the model. A prefab plays them only through an Animator
+Controller: `art import --animator-controller Assets/.../AC_Name.controller --animator-default Idle` writes one
+with a state per clip and no transitions (when to change state is the game's logic). `art measure` then reports
+`animation_clips`, `animation_clip_names`, `animation_clip_seconds` and `animation_default_clip`, and
+`art review --clip Walk --clip-frames 6` writes a strip of frames per view, as `clip-look` does in Blender.
+Skinned meshes are baked in the pose of each frame for these strips. Seen on the figure with 19 bones: the
+strip of its walk in Unity shows the same poses as the strip from Blender.
 
 ## Verified and not verified
 
@@ -59,6 +65,10 @@ the same pose of the pose test (volume 0.9375), the contact speed of hand-made f
 that passes one clip and fails the other, strips of the right size whose first and last frame differ, a video
 file, the scene left as found, and the usage errors. Seen on a figure with 19 bones and two clips: an idle with a
 contact speed of 0, a walk on the spot with 0.22 m per second.
+
+Verified by Unity tests: a controller with one state per clip and the default asked for, replaced on a second
+run; the clip ids of `art measure`; a strip whose first and last frame differ, for a moved object and for a
+skinned mesh; the errors for an unknown clip or default.
 
 Not verified: that the video plays in every player (the test checks that a file with content is written), clips
 with root motion, actions that animate something other than the bones of one armature, shape key animation.

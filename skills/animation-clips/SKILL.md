@@ -44,6 +44,9 @@ Name the armature with `--object` and the clips with `--action NAME` (repeatable
 4. Fix what the numbers and the pictures show (keys, weights, topology), and run both again.
 5. Export with `export.animations` true (`export-asset` skill). `gltf-measure` reports `animation_names`,
    `animation_seconds` and `animation_start_seconds`; compare them with step 2.
+6. In Unity, import with `--animator-controller <path> --animator-default <clip>` (`import-3d-asset` skill), read
+   `animation_clip_names` and `animation_clip_seconds` of `art measure`, and render every clip with
+   `art review --clip <name> --clip-frames 6` (`review-rig` skill). Compare the strips with those of step 3.
 
 ## Rules
 
