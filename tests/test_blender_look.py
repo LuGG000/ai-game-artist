@@ -76,3 +76,14 @@ def test_a_lod_level_that_is_named_itself_is_shown_alone(scene, tmp_path):
 
 def test_an_unknown_view_is_refused(scene, tmp_path):
     assert "below" in look(scene, tmp_path, "Ball_Metal", "flat", views="below", expected_exit=2)
+
+
+def test_a_sheet_tiles_the_views_into_one_picture(scene, tmp_path):
+    result, _ = run_tool(
+        scene, "look", "--object", "Ball_Metal", "--environment", "flat", "--size", SIZE, "--sheet",
+        "--output-dir", tmp_path,
+    )
+
+    width, height, _, _ = read_png(result["sheet"])
+    assert Path(result["sheet"]).name == "Ball_Metal_look_sheet.png"
+    assert (width, height) == (3 * SIZE, 2 * SIZE)  # six views, three to a row

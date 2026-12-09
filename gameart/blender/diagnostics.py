@@ -26,6 +26,7 @@ from gameart.blender import capture, cli
 
 MODES = ("face_orientation", "uv_checker", "texel_density", "wireframe", "seams_sharp", "uv_layout")
 VIEWS = tuple(capture.VIEWS)
+SHEET_COLUMNS = 3  # Pictures per row of a contact sheet.
 DEFAULT_SIZE = 768  # Edge length of a picture in pixels; large enough to read a mesh, small enough to view fast.
 
 FRONT_FACE = (30, 110, 255)
@@ -98,7 +99,9 @@ class _Look(NamedTuple):
     lines: list
 
 
-def render_diagnostics(obj, modes, views, output_dir, size=DEFAULT_SIZE, texel_density=None, texture_size=None):
+def render_diagnostics(
+    obj, modes, views, output_dir, size=DEFAULT_SIZE, texel_density=None, texture_size=None, sheet=False
+):
     """Render diagnostic pictures of an object and its child meshes into a directory.
 
     modes: names from MODES. views: names from capture.VIEWS; the pictures are orthographic, centred on the
@@ -108,6 +111,8 @@ def render_diagnostics(obj, modes, views, output_dir, size=DEFAULT_SIZE, texel_d
 
     Files are named `<object>_<mode>_<view>.png`, `<object>_uv_layout.png` for the UV layout. Returns
     {"object": name, "files": {mode: [path, ...]}, "legend": {mode: what its colours mean}}.
+    With sheet every mode also gets one contact sheet of its pictures, `<object>_<mode>_sheet.png`, named under
+    "sheets".
     """
     _check_request(modes, views, size, texel_density, texture_size)
     output_dir = Path(output_dir)
@@ -132,6 +137,12 @@ def render_diagnostics(obj, modes, views, output_dir, size=DEFAULT_SIZE, texel_d
                 result["files"][mode].append(str(path))
             if look.legend is not None:
                 result["legend"][mode] = look.legend
+    if sheet:
+        result["sheets"] = {}
+        for mode, files in result["files"].items():
+            if len(files) > 1:
+                result["sheets"][mode] = str(output_dir / f"{obj.name}_{mode}_sheet.png")
+                capture.write_sheet(files, result["sheets"][mode], SHEET_COLUMNS)
     return result
 
 
@@ -473,6 +484,7 @@ def add_command(commands):
     parser.add_argument("--views", action="append", help=f"Comma list of {','.join(VIEWS)}; default: all")
     parser.add_argument("--output-dir", required=True, type=cli.path_argument, help="Directory for the PNG files")
     parser.add_argument("--size", type=int, default=DEFAULT_SIZE, help="Edge length of a picture in pixels")
+    parser.add_argument("--sheet", action="store_true", help="Also tile the views of each mode into one picture")
     parser.add_argument("--texel-density", type=float,
                         help="Target pixels per metre; default: profile setting uv.texel_density")
     parser.add_argument("--texture-size", type=float,
@@ -501,6 +513,6 @@ def _run_command(args):
         if "texel_density" in modes:
             texel_density = _target(args, obj.name, args.texel_density, "uv", "texel_density")
             texture_size = _target(args, obj.name, args.texture_size, "uv", "texture_size")
-        results.append(render_diagnostics(obj, modes, views, args.output_dir, args.size, texel_density, texture_size))
+        results.append(render_diagnostics(obj, modes, views, args.output_dir, args.size, texel_density, texture_size, args.sheet))
     cli.write_result(results[0] if cli.single_object(args) else results, args.output)
     return 0

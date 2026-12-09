@@ -253,3 +253,15 @@ def test_reports_of_several_sources_combine_to_one_verdict_per_rule():
     }
     assert combined["colliders"]["status"] == "pass"
     assert combined["materials"] == {"id": "materials", "severity": "error", "measured": [], "status": "not_measured"}
+
+
+def test_a_brief_report_keeps_only_the_rules_that_did_not_pass():
+    rules = {"triangles": {"max": 500}, "materials": {"max": 2}}
+    report = profiles.build_report("SM_Crate_01", "blender", MEASUREMENTS, profile_with(rules))
+
+    brief = profiles.brief_report(report)
+
+    assert "measurements" not in brief
+    assert [rule["id"] for rule in brief["rules"]] == ["triangles"]
+    assert brief["passed_rules"] == 1
+    assert brief["passed"] is False and brief["errors"] == report["errors"]

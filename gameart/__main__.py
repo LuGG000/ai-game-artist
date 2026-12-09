@@ -18,6 +18,13 @@ def add_profile_arguments(parser):
     parser.add_argument("--target", help="Target defined in the profile, e.g. a platform")
 
 
+def add_brief_argument(parser):
+    parser.add_argument(
+        "--brief", action="store_true",
+        help="Print only the rules that did not pass, without the measurements; the exit code is the same",
+    )
+
+
 def judge(args, document, asset=None):
     profile = profiles.load_profile(args.profile) if args.profile else None
     return profiles.build_report(
@@ -38,6 +45,10 @@ def write_json(document, output=None):
         sys.stdout.write(text)
 
 
+def brief_if_asked(args, report):
+    return profiles.brief_report(report) if args.brief else report
+
+
 def exit_code(report):
     return EXIT_FAILED if report["passed"] is False else 0
 
@@ -46,7 +57,7 @@ def evaluate(args):
     with open(args.measurements, encoding="utf-8") as file:
         document = json.load(file)
     report = judge(args, document, args.asset)
-    write_json(report, args.output)
+    write_json(brief_if_asked(args, report), args.output)
     return exit_code(report)
 
 
@@ -71,7 +82,7 @@ def gltf_measure(args):
         write_json(document, args.output)
         return 0
     report = judge(args, document)
-    write_json(report, args.output)
+    write_json(brief_if_asked(args, report), args.output)
     return exit_code(report)
 
 
@@ -98,6 +109,7 @@ def main(argv=None):
     evaluate_parser = add_parser(commands, "evaluate", "Judge a measurement document against a game's art profile")
     evaluate_parser.add_argument("--measurements", required=True, help="JSON file with asset, source, measurements")
     add_profile_arguments(evaluate_parser)
+    add_brief_argument(evaluate_parser)
     evaluate_parser.add_argument("--asset", help="Asset name; default: the name in the measurement document")
     evaluate_parser.add_argument("--output", help="Write the JSON here instead of to stdout")
     evaluate_parser.set_defaults(run=evaluate)
@@ -113,6 +125,7 @@ def main(argv=None):
     measure_parser.add_argument("--file", required=True, help="The .glb or .gltf file")
     measure_parser.add_argument("--validator", help="gltf_validator executable; adds the validator_* measurements")
     add_profile_arguments(measure_parser)
+    add_brief_argument(measure_parser)
     measure_parser.add_argument("--output", help="Write the JSON here instead of to stdout")
     measure_parser.set_defaults(run=gltf_measure)
 

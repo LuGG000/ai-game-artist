@@ -18,6 +18,7 @@ from gameart.blender.asset import asset_root, unseen_parts
 
 ENVIRONMENTS = ("flat", "studio")
 DEFAULT_SIZE = 768  # Edge length of a picture in pixels.
+SHEET_COLUMNS = 3  # Pictures per row of a contact sheet.
 BACKGROUND = (128, 128, 128)  # sRGB colour behind the asset, the same as the engine review pictures.
 FLAT_AMBIENT = 0.3  # Linear grey that lights the asset from everywhere in the flat environment.
 # Studio environment: linear grey by height of the direction, 0 straight down, 0.5 the horizon, 1 straight up.
@@ -109,8 +110,11 @@ def photo_rig(shown, environment):
         yield stage, frame
 
 
-def render_review(obj, views, output_dir, environment, size=DEFAULT_SIZE):
-    """Render shaded pictures `<asset>_look_<view>.png` and return {"object", "environment", "files"}."""
+def render_review(obj, views, output_dir, environment, size=DEFAULT_SIZE, sheet=False):
+    """Render shaded pictures `<asset>_look_<view>.png` and return {"object", "environment", "files"}.
+
+    With sheet the views are also tiled into `<asset>_look_sheet.png`, named under "sheet".
+    """
     check_arguments(views, environment, size)
     # An asset shows its level 0; a LOD level that is named itself is shown alone, to judge that level.
     shown = obj if asset_root(obj) is not obj else asset_root(obj)
@@ -123,7 +127,11 @@ def render_review(obj, views, output_dir, environment, size=DEFAULT_SIZE):
             path = output_dir / f"{shown.name}_look_{view}.png"
             stage.render(path)
             files.append(str(path))
-    return {"object": shown.name, "environment": environment, "files": files}
+    result = {"object": shown.name, "environment": environment, "files": files}
+    if sheet:
+        result["sheet"] = str(output_dir / f"{shown.name}_look_sheet.png")
+        capture.write_sheet(files, result["sheet"], SHEET_COLUMNS)
+    return result
 
 
 def add_command(commands):
@@ -137,6 +145,7 @@ def add_command(commands):
     )
     parser.add_argument("--output-dir", required=True, type=cli.path_argument, help="Directory for the PNG files")
     parser.add_argument("--size", type=int, default=DEFAULT_SIZE, help="Edge length of a picture in pixels")
+    parser.add_argument("--sheet", action="store_true", help="Also tile the views into one picture to read at once")
     parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
 
@@ -144,7 +153,7 @@ def add_command(commands):
 def _run_command(args):
     views = [name for argument in args.views for name in argument.split(",") if name] if args.views else None
     results = [
-        render_review(obj, views or list(capture.VIEWS), args.output_dir, args.environment, args.size)
+        render_review(obj, views or list(capture.VIEWS), args.output_dir, args.environment, args.size, args.sheet)
         for obj in cli.select_objects(args)
     ]
     cli.write_result(results[0] if cli.single_object(args) else results, args.output)

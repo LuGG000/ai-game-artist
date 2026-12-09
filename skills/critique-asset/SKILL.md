@@ -20,6 +20,8 @@ The questions are the game's (`settings.review.checklist` in its art profile, wi
      with its materials from every view, headless; in the live Blender the `look` tool of the Blender MCP with
      `shading` rendered does the same. Light the object as the style guide says; a picture under the wrong
      light misleads.
+   - Add `--sheet` to `look` and open the one contact sheet (`sheet` in the result) instead of each view. Render
+     with `--size 384` between fixes and with the default size only for the round you record.
    - Engine: `unity command art review --asset <prefab> --output-dir DIR --environment studio` (Unity). Colours
      and emission can differ from Blender, so the engine round is not a repeat of the Blender round.
    - `--environment studio` gives metal and glossy paint a bright horizon and a dark ground to reflect; with

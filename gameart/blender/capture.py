@@ -148,6 +148,25 @@ def write_png(path, rgba):
         bpy.data.images.remove(image)
 
 
+def write_sheet(files, path, columns):
+    """Tile equally sized PNG files into one PNG, row by row from the top left; unused cells stay transparent.
+
+    One picture of six views costs an agent far fewer tokens to read than six pictures.
+    """
+    if columns < 1:
+        raise ValueError("A sheet needs at least 1 column")
+    tiles = [read_image(file) for file in files]
+    if not tiles or any(tile.shape != tiles[0].shape for tile in tiles):
+        raise ValueError("A sheet needs at least one picture, and all pictures must have the same size")
+    blank = np.zeros_like(tiles[0])
+    rows = [
+        np.concatenate(tiles[start:start + columns] + [blank] * (start + columns - len(tiles)), axis=1)
+        for start in range(0, len(tiles), columns)
+    ]
+    # Row 0 of an image array is the bottom, so the first row of tiles goes last.
+    write_png(path, (np.concatenate(rows[::-1], axis=0) * 255.0).round().astype(np.uint8))
+
+
 def render_to_array(stage):
     """Render the current view of a stage and return it as a (height, width, 4) float array."""
     with tempfile.TemporaryDirectory() as directory:
