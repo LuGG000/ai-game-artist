@@ -81,6 +81,7 @@ The first level is the name of the tool area. Each tool lists its keys here when
 | `kit.grid` | number or `[x, y, z]` | Cell size of the modular kit in metres | `kit-check`, `kit-snap` (`--grid`) |
 | `kit.pivot` | `base_center`, `bounds_min`, `center` | Where the origin of a kit piece must sit relative to its bounds | `kit-check` (`--pivot`) |
 | `kit.tolerance` | number, metres | How far a coordinate may be off a grid line and still count as on it; how far two border vertices may be apart and still meet | `kit-check`, `kit-snap` with `--vertices` (`--tolerance`) |
+| `engine.unity_project` | string | Path of the game's own Unity project: where `art import` and `art review` work and which project `unity open` starts. Needed for the Unity steps; the toolkit's test project is never a default | skills `asset-loop`, `import-3d-asset`, `review-rig` |
 | `kit.border_band` | number, metres | A vertex nearer than this to a bounding plane but not on it is a lip | `kit-check` (`--border-band`) |
 | `rig.bones` | list of objects | The bones of `rig-build` in the object space of the mesh: `{"name", "head": [x, y, z], "tail": [x, y, z], "parent": name or null, "connected": bool, "deform": bool}`, all keys required | `rig-build` (`--bones`, a JSON file) |
 | `rig.roll` | `none` or a Calculate Roll type | Bones list only: `none` keeps every roll at 0; a type (`GLOBAL_POS_Z`, `POS_X`, ...) recalculates the roll of all bones. The types that need a viewport, the active bone or the cursor are refused | `rig-build` (`--roll`) |

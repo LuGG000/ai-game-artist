@@ -272,7 +272,7 @@ def add_command(commands):
     )
     cli.add_profile_arguments(check)
     cli.add_setting_arguments(check)
-    check.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
+    check.add_argument("--output", type=cli.output_path, help="JSON file to write; default: one line on stdout")
     check.set_defaults(run=_check_command)
 
 

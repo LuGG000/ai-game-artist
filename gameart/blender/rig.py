@@ -797,7 +797,7 @@ def add_command(commands):
     cli.add_object_arguments(posed)
     posed.add_argument("--poses", type=cli.path_argument, help="JSON file with the poses; default: rig.test_poses")
     posed.add_argument("--action", help="Name of an action whose pose markers (or keyframes) are the poses")
-    posed.add_argument("--pictures", metavar="DIR", type=cli.path_argument, help="Render every pose into DIR/<pose>/")
+    posed.add_argument("--pictures", metavar="DIR", type=cli.output_path, help="Render every pose into DIR/<pose>/")
     posed.add_argument("--views", help=f"Comma list of {','.join(diagnostics.VIEWS)} for --pictures; default: all")
     posed.add_argument(
         "--picture-mode", choices=diagnostics.MODES, default=DEFAULT_PICTURE_MODE, help="Diagnostic mode of --pictures"
@@ -812,7 +812,7 @@ def _add_common_arguments(parser, save):
     cli.add_setting_arguments(parser)
     if save:
         cli.add_save_argument(parser)
-    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.output_path, help="JSON file to write; default: one line on stdout")
 
 
 def _settings(args, profile, asset):

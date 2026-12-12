@@ -227,7 +227,7 @@ def add_command(commands):
     parser.add_argument(
         "--views", help=f"Comma separated views out of {', '.join(capture.VIEWS)} [style.palette_views]"
     )
-    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.output_path, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
 
 

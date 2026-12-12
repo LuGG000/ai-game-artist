@@ -26,6 +26,11 @@ measurements and pictures, and bring them into the game engine.
 6. Keep the model and the loop as scripts next to the profile, so a correction is one run.
 7. Long work such as baking runs as a detached job, not through the Blender MCP socket.
 
+## Where you work
+
+In the game's own folder and Unity project, never in the toolkit folder, its Unity test project or the test
+assets (`toolbox` skill, "Where to work"). Write there only when the task is work on the toolkit itself.
+
 ## What you report
 
 - What you built and where the files are.

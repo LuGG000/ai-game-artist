@@ -85,7 +85,9 @@ one run, and the asset can be rebuilt from its model script and the profile.
   patch the exported file or the Unity prefab by hand.
 - A different class name can be passed with `--class` when one asset needs other rules than its name pattern
   gives it, for example a class that allows the triangles of all LOD levels in the exported file.
-- Keep every intermediate file of a run in one folder so a failed step can be repeated from the file before it.
+- Keep every intermediate file of a run in one folder so a failed step can be repeated from the file before it. It
+  lies in the game's own folder, never in the toolkit folder or the Unity test project (`toolbox` skill, "Where to
+  work"). Import into the Unity project of the profile's `engine.unity_project`.
 
 `examples/crate/art-profile.json` and `tests/test_asset_loop.py` show the headless steps 2 to 7 on a test crate.
 `examples/power_cell/` shows a whole asset built to a style guide: model script, profile with review settings,

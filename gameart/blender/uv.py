@@ -589,9 +589,9 @@ def add_command(commands):
     cli.add_profile_arguments(parser)
     parser.add_argument("--steps", required=True, help=f"Comma-separated steps, run in this order: {', '.join(STEPS)}")
     parser.add_argument(
-        "--save", type=cli.path_argument, help="Save the changed file here; without it the file is not written"
+        "--save", type=cli.output_path, help="Save the changed file here; without it the file is not written"
     )
-    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.output_path, help="JSON file to write; default: one line on stdout")
     for option, kind, key in _VALUES:
         if kind is bool:
             parser.add_argument(f"--{option}", action=argparse.BooleanOptionalAction, help=f"Setting {key}")

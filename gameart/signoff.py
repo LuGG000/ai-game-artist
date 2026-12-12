@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 from gameart import profile as profiles
-from gameart import review
+from gameart import review, workspace
 
 VERDICTS = ("pass", "fail", "accepted")  # accepted: a person accepted the deviation; the note says who and why
 OPEN = None  # verdict of a point nobody answered yet
@@ -199,7 +199,7 @@ def _run_signoff(args):
     )
     text = json.dumps(document, indent=2) + "\n"
     if args.output:
-        Path(args.output).write_text(text, encoding="utf-8")
+        Path(workspace.check_output_path(args.output)).write_text(text, encoding="utf-8")
     else:
         print(text, end="")
     return 0 if document["signed_off"] else 1

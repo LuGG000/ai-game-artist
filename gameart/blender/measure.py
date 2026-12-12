@@ -717,7 +717,7 @@ def add_command(commands):
         "--all-levels", action="store_true",
         help="Measure the whole asset: the sum of all LOD levels and the collision objects; default: LOD0 only",
     )
-    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.output_path, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
 
 

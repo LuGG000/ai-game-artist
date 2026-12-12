@@ -143,10 +143,10 @@ def add_command(commands):
         "--environment", required=True, choices=ENVIRONMENTS,
         help="flat: even light, nothing to reflect; studio: a bright band at the horizon for metal and gloss",
     )
-    parser.add_argument("--output-dir", required=True, type=cli.path_argument, help="Directory for the PNG files")
+    parser.add_argument("--output-dir", required=True, type=cli.output_path, help="Directory for the PNG files")
     parser.add_argument("--size", type=int, default=DEFAULT_SIZE, help="Edge length of a picture in pixels")
     parser.add_argument("--sheet", action="store_true", help="Also tile the views into one picture to read at once")
-    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.output_path, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
 
 

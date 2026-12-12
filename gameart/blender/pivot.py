@@ -147,7 +147,7 @@ def _add_common_arguments(parser):
     cli.add_profile_arguments(parser)
     cli.add_setting_arguments(parser)
     cli.add_save_argument(parser)
-    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--output", type=cli.output_path, help="JSON file to write; default: one line on stdout")
 
 
 def _pivot(obj, args, settings):
