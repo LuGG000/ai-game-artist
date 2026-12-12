@@ -91,6 +91,9 @@ pictures (exit code 2).
 python -m gameart signoff --profile art-profile.json --asset SM_Crate_01 --critique critique.json --report measure.json --report textures.json --report gltf.json --report unity.json
 ```
 
+`--brief` leaves out the sources and stages that have no problem and only counts them (`clean_sources`,
+`clean_stages`); the exit code is the same.
+
 It prints a document and exits with 0 (signed off) or 1 (something is missing, listed under `problems`):
 
 - every source of `review.sources` has at least one report for this asset, and each of them passed; a report

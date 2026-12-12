@@ -1,9 +1,12 @@
 ---
 name: model-shapes
-description: Builds clean hard-surface models in Blender from the toolkit's shape building blocks, which are closed shells lofted from rounded outlines along a profile, tubes along a path, grid or fan caps and deliberate UV seams, without booleans. Use when modelling a prop, device, container, vehicle part or any object made of rounded boxes, cylinders, pills, panels and handles, and when a model has n-gons, open edges, fan caps or hard corners where the style asks for round ones.
+description: Builds clean hard-surface models from closed shells lofted from rounded outlines, without booleans. An optional building block: use for props and devices made of rounded boxes, cylinders and panels, or when a model has n-gons, open edges or fan caps.
 ---
 
 # Model with shape building blocks
+
+One way to build, not the only one. Use it when its closed, quad-clean shells fit the object; for anything else write
+`bpy` freely (bmesh, modifiers, curves, proportional edit) and let the measurements and pictures judge.
 
 Stacking primitives and cutting them with booleans gives n-gons, open edges and corners that are either all hard
 or all bevelled. `gameart/blender/shapes.py` builds a part as one closed shell instead: an outline (rounded

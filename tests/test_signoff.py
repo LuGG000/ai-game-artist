@@ -48,6 +48,19 @@ def test_an_asset_with_passed_reports_and_an_answered_critique_per_stage_is_sign
     assert document["class"] == "prop"
 
 
+def test_a_brief_sign_off_keeps_only_the_sources_and_stages_with_a_problem(tmp_path):
+    document = signoff.check(
+        ASSET, profile(), critique(answered(tmp_path, "blender", verdicts=("pass", "fail"))), [report("blender")],
+    )
+
+    brief = signoff.brief_signoff(document)
+
+    assert [result["source"] for result in brief["sources"]] == ["gltf"]
+    assert [result["stage"] for result in brief["stages"]] == ["blender", "engine"]
+    assert brief["clean_sources"] == 1 and brief["clean_stages"] == 0
+    assert brief["problems"] == document["problems"] and brief["signed_off"] is False
+
+
 @pytest.mark.parametrize(
     "reports, expected",
     [

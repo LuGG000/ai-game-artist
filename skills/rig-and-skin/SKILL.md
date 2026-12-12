@@ -1,6 +1,6 @@
 ---
 name: rig-and-skin
-description: Builds the armature of a Blender mesh from a bones list or a Rigify metarig, binds the mesh with bone weights, checks bones and weights against the art profile, tests how the mesh deforms in poses with numbers and pictures, and exports the skinned asset to glTF. Use when a character or creature needs a skeleton and skin weights for the engine, when weights or deformation look wrong, or before exporting a rigged asset.
+description: Builds an armature from a bones list or Rigify, binds the mesh with weights, checks bones and weights, tests deformation in poses and exports the skinned asset to glTF. Use when a character or creature needs a skeleton and skin, or when weights or deformation look wrong.
 ---
 
 # Rig and skin an asset

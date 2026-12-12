@@ -169,6 +169,16 @@ def check(asset, profile, critique, reports, class_name=None, target=None, parts
     }
 
 
+def brief_signoff(document):
+    """The sign-off an agent reads: sources and stages that have no problem become counts, the rest stay in full."""
+    brief = {key: value for key, value in document.items() if key not in ("sources", "stages")}
+    brief["sources"] = [result for result in document["sources"] if result["problems"]]
+    brief["stages"] = [result for result in document["stages"] if result["problems"]]
+    brief["clean_sources"] = len(document["sources"]) - len(brief["sources"])
+    brief["clean_stages"] = len(document["stages"]) - len(brief["stages"])
+    return brief
+
+
 def _load_profile(args):
     if not args.profile:
         raise SignoffError("--profile is needed: the checklist, the stages and the sources are the game's")
@@ -197,7 +207,7 @@ def _run_signoff(args):
         args.asset, profile, load_critique(args.critique, args.asset), review.load_reports(args.report),
         args.asset_class, args.target, args.part,
     )
-    text = json.dumps(document, indent=2) + "\n"
+    text = json.dumps(brief_signoff(document) if args.brief else document, indent=2) + "\n"
     if args.output:
         Path(workspace.check_output_path(args.output)).write_text(text, encoding="utf-8")
     else:
@@ -237,5 +247,9 @@ def add_commands(commands, add_parser, add_profile_arguments):
         help="An object of the asset whose reports carry its own name, e.g. the mesh below an armature; repeat",
     )
     signoff.add_argument("--output", help="Write the JSON here instead of to stdout")
+    signoff.add_argument(
+        "--brief", action="store_true",
+        help="Leave out the sources and stages without a problem, only counting them; the exit code is the same",
+    )
     add_profile_arguments(signoff)
     signoff.set_defaults(run=_run_signoff)

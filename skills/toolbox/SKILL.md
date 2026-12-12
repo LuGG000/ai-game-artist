@@ -58,8 +58,9 @@ MCP servers in a running session.
 | A whole asset, from model to engine | `asset-loop` |
 | Rules, budgets, style of the game at hand | `studio-rules`, `create-art-profile` |
 | Write the game's style guide and review checklist | `style-guide` |
-| Model a hard-surface object cleanly | `model-shapes` |
-| Organic shapes, painted or stylised textures | `organic-and-painted` |
+| Model a hard-surface object with the shape building blocks (optional; free bpy is as welcome) | `model-shapes` |
+| Organic shapes, painted or stylised textures, built from functions | `organic-and-painted` |
+| A creature, character or other organic form from a library or the generator | `source-organic` |
 | Critique an asset from pictures, sign it off | `critique-asset` |
 | Shaded review pictures, with something for metal to reflect | `run.py look`, `unity command art review --environment studio` |
 | Measure the colour shares of the visible surface against the game's palette | `run.py palette`, `docs/palette.md` |

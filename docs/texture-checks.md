@@ -39,6 +39,7 @@ role, a role without its channels, one metallic bound without the other, a role 
   documents of the single images carry the same asset name, so they resolve to the same class; the prefixed rules
   are `not_measured` there, which does not fail them. Rules without prefix can also be written, for a class that
   matches one kind of map. Several images without `--asset` give one document each and no combined document.
+- `--brief` writes only the rules that did not pass and no measurements, as in `evaluate`; the exit code is the same.
 - Without `--profile` a document only measures. One document is written as an object, several as an array.
 
 ## How images are read

@@ -92,6 +92,7 @@ def summary(tmp_path_factory):
         ],
         "profile_pass": pair("grey128", "--profile", profile),
         "profile_fail": pair("dark", "--profile", profile),
+        "profile_fail_brief": pair("dark", "--profile", profile, "--brief"),
         "missing_image": single("nothing", "roughness"),
         "unknown_role": single("grey128", "albedo"),
         "missing_role": ["texture-check", "--image", image("grey128")],
@@ -327,6 +328,16 @@ def test_a_profile_rule_on_a_prefixed_id_passes_and_fails(summary):
     ]
     assert combined["rules"][0]["value"] == pytest.approx(20, abs=1e-3)
     assert all(document["passed"] is True for document in failed["result"][:-1])  # rules they do not measure
+
+
+def test_a_brief_texture_report_keeps_only_the_failed_rules_and_the_same_exit_code(summary):
+    brief = summary["cases"]["profile_fail_brief"]
+
+    assert brief["exit"] == 1, brief["stderr"]
+    combined = brief["result"][-1]
+    assert [rule["id"] for rule in combined["rules"]] == ["base_color_luminance_srgb_p05"]
+    assert combined["passed_rules"] == 1 and "measurements" not in combined
+    assert [member["role"] for member in combined["images"]] == ["base_color", "metallic"]
 
 
 def test_a_missing_image_an_unknown_role_and_a_missing_role_are_usage_errors(summary):

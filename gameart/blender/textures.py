@@ -272,6 +272,10 @@ def add_command(commands):
     )
     cli.add_profile_arguments(check)
     cli.add_setting_arguments(check)
+    check.add_argument(
+        "--brief", action="store_true",
+        help="Write only the rules that did not pass, without the measurements; the exit code is the same",
+    )
     check.add_argument("--output", type=cli.output_path, help="JSON file to write; default: one line on stdout")
     check.set_defaults(run=_check_command)
 
@@ -328,6 +332,11 @@ def _report(asset, measurements, profile, args):
     return profiles.build_report(asset, cli.SOURCE, measurements, profile, args.asset_class, args.target)
 
 
+def _names(document):
+    """The keys that say which image or images a report is about; the brief report keeps them."""
+    return {key: document[key] for key in ("image", "role", "images") if key in document}
+
+
 def _check_command(args):
     roles = args.role or []
     if len(roles) != len(args.image):
@@ -356,5 +365,8 @@ def _check_command(args):
         document = _report(args.asset, asset_measurements(images), profile, args)
         members = [{"role": role, "path": str(path)} for path, role in zip(args.image, roles)]
         documents.append({**document, "images": members})
+    failed = any(document.get("passed") is False for document in documents)
+    if args.brief and profile is not None:
+        documents = [{**profiles.brief_report(document), **_names(document)} for document in documents]
     cli.write_result(documents[0] if len(documents) == 1 else documents, args.output)
-    return cli.EXIT_FAILED if any(document.get("passed") is False for document in documents) else 0
+    return cli.EXIT_FAILED if failed else 0
