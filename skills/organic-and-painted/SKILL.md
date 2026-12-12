@@ -6,7 +6,7 @@ description: Builds soft or irregular shapes and painted-looking textures from f
 # Organic shapes and painted textures
 
 One way to a soft form, not the only one. For a creature or a form with character, `source-organic` (a library mesh
-or the generator, then retopology and bake) often gets further; free `bpy` is always allowed.
+or the generator, then retopology and bake) often gets further; `sculpt-and-brush` corrects a form with strokes; free `bpy` is always allowed.
 
 A brush needs a hand. What a brush does can be written down instead: push the surface in and out by a function of
 the position, and colour it by another. `gameart/blender/paint.py` does that on a dense copy of the game mesh, and

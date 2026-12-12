@@ -44,7 +44,8 @@ assets (`toolbox` skill, "Where to work"). Write there only when the task is wor
 
 ## Limits
 
-You have no hand-guided sculpt or paint brush: organic shapes and painted textures are built by functions and a
+You have no hand-guided sculpt or paint brush (strokes as data are the nearest thing, `sculpt-and-brush`, and there is
+no colour brush): organic shapes and painted textures are built by functions and a
 high-to-low bake (`organic-and-painted` skill), or start from a sourced mesh (`source-organic`). Neither can do a
 likeness or a specific painted motif on its own. You cannot
 author animation clips with these tools, and the final judgement of how an asset looks belongs to a person. Say
