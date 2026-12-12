@@ -1,9 +1,12 @@
 ---
 name: organic-and-painted
-description: Builds organic shapes and painted-looking textures in Blender without brushes, by shaping and colouring a dense copy of the low-poly mesh with functions and baking it onto the game mesh as normal map and base colour. Use for rocks, wood, plants, mushrooms, creatures and other soft or irregular forms, for hand-painted or stylised textures with gradients, darker hollows and lighter edges, and whenever a texture should carry more than flat colours.
+description: Builds soft or irregular shapes and painted-looking textures from functions on a dense copy, baked onto the game mesh. An optional route (see also source-organic): use for rocks, wood, plants, mushrooms and textures with gradients, hollows and edges.
 ---
 
 # Organic shapes and painted textures
+
+One way to a soft form, not the only one. For a creature or a form with character, `source-organic` (a library mesh
+or the generator, then retopology and bake) often gets further; free `bpy` is always allowed.
 
 A brush needs a hand. What a brush does can be written down instead: push the surface in and out by a function of
 the position, and colour it by another. `gameart/blender/paint.py` does that on a dense copy of the game mesh, and

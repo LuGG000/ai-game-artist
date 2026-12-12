@@ -24,7 +24,9 @@ and the settings key).
 
 ## Steps
 
-1. **Model** in the live Blender through the Blender MCP, or with a script. Name the object as the profile's class
+1. **Model** in the live Blender through the Blender MCP, with `look` after every larger change, or with a script;
+   free `bpy` is welcome, the building blocks of `model-shapes` are one option. For a creature or character think
+   of `source-organic` first. Name the object as the profile's class
    pattern asks. Save the file. Keep the model as a script so it can be rebuilt after a correction; for
    hard-surface parts use the building blocks of the `model-shapes` skill.
 2. **Measure and look**, then fix until the report passes:

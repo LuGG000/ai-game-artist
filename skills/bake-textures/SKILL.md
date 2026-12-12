@@ -1,6 +1,6 @@
 ---
 name: bake-textures
-description: Bakes texture maps (base colour, normal, roughness, metallic, ambient occlusion, emission, curvature, thickness, material id) from an object's materials or from high-poly objects onto a low-poly object in headless Blender, optionally packing channels and building a glTF-ready material. Use when an asset needs baked textures, when high-poly detail must go onto a game mesh, or before exporting an asset with procedural materials.
+description: Bakes texture maps (base colour, normal, roughness, metallic, AO, emission and more) from materials or from high-poly objects onto a low-poly in headless Blender, with channel packing. Use when an asset needs baked textures or high-poly detail on a game mesh.
 ---
 
 # Bake textures

@@ -1,9 +1,11 @@
 ---
 name: retopology
-description: Turns a dense or messy Blender mesh (sculpt, image-to-3D model, boolean result) into a low-poly with QuadriFlow, voxel remesh or collapse decimate, with optional shrinkwrap, normal transfer, merge and triangulate steps, then measures how far the result lies from the source and how good its edge flow is (poles, loops, quad quality, loops at joints). Use when a mesh is too dense or too irregular for the game's triangle budget, or when a low-poly must deform and shade well.
+description: Turns a dense or messy mesh (sculpt, image-to-3D, boolean result) into a low-poly with QuadriFlow, voxel remesh or decimate, and measures the deviation and the edge flow. Use when a mesh is too dense or irregular for the triangle budget, or a low-poly must deform and shade well.
 ---
 
 # Retopology and edge flow
+
+A dense mesh from a library or the generator reaches this skill through `source-organic`.
 
 `retopo` builds a new low-poly object from a source mesh and measures it; `edge-flow` measures how a mesh is
 built. Both assume nothing: the recipe, the budget, the steps and every limit come from the game's art profile
