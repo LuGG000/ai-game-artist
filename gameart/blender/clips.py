@@ -229,7 +229,7 @@ def add_command(commands):
         "[animation.contact_height]",
     )
     cli.add_profile_arguments(check)
-    check.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
+    check.add_argument("--output", type=cli.output_path, help="JSON file to write; default: one line on stdout")
     check.set_defaults(run=_run_check)
 
     show = commands.add_parser("clip-look", help="Render animation clips shaded: a strip of frames and a video")
@@ -238,9 +238,9 @@ def add_command(commands):
     show.add_argument("--views", required=True, help=f"Comma list of {','.join(capture.VIEWS)}")
     show.add_argument("--environment", required=True, choices=look.ENVIRONMENTS, help="As for `look`")
     show.add_argument("--video", action="store_true", help="Also write every frame of the clip to an .mp4 per view")
-    show.add_argument("--output-dir", required=True, type=cli.path_argument, help="Directory for the files")
+    show.add_argument("--output-dir", required=True, type=cli.output_path, help="Directory for the files")
     show.add_argument("--size", type=int, default=DEFAULT_SIZE, help="Edge length of one frame in pixels")
-    show.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
+    show.add_argument("--output", type=cli.output_path, help="JSON file to write; default: one line on stdout")
     show.set_defaults(run=_run_look)
 
 

@@ -77,6 +77,15 @@ MCP servers in a running session.
 | Export and verify the file | `export-asset` |
 | Import into Unity, review pictures there | `import-3d-asset`, `review-rig` |
 
+## Where to work
+
+The toolkit folder, its Unity test project (`unity_project` of the machine file) and the test assets under
+`C:\ai-game-artist\assets` are tools and test data, not a place to work in. Put the model scripts, `.blend`
+files, textures, exports, jobs, reports and the art profile in the game's own folder, and import into the game's
+own Unity project (`engine.unity_project` of its profile, see `docs/settings.md`); never into the test project.
+Commands that write refuse a path inside the reserved folders (`gameart/workspace.py`). Write there only when the
+task is work on the toolkit itself, and then set `GAMEART_DEV=1`. Do not change the machine file to get around it.
+
 ## Rules
 
 - Use only the tools the task needs. Nothing requires running every step or every tool.

@@ -2,6 +2,7 @@
 
 A module that offers a command defines add_command(commands) and is listed in run.COMMAND_MODULES.
 """
+import argparse
 import json
 import os
 from contextlib import contextmanager
@@ -10,6 +11,7 @@ from pathlib import Path
 import bpy
 
 from gameart import profile as profiles
+from gameart import workspace
 
 SOURCE = "blender"
 STDOUT_PREFIX = "gameart "
@@ -24,6 +26,15 @@ def path_argument(text):
     root of the drive, not against the working directory.
     """
     return os.path.abspath(text)
+
+
+def output_path(text):
+    """An argparse type for a path the command writes to: like path_argument, but not inside the toolkit's folders."""
+    path = path_argument(text)
+    try:
+        return workspace.check_output_path(path)
+    except workspace.WorkspaceError as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
 
 
 def add_object_arguments(parser):
@@ -91,7 +102,7 @@ def apply_setting_arguments(settings, args):
 
 def add_save_argument(parser):
     parser.add_argument(
-        "--save", metavar="BLEND", type=path_argument, help="Save the file here after the change; otherwise it is lost"
+        "--save", metavar="BLEND", type=output_path, help="Save the file here after the change; otherwise it is lost"
     )
 
 

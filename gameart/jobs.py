@@ -33,6 +33,8 @@ from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 
+from gameart import workspace
+
 JOBS_DIR_ENV = "GAMEART_JOBS_DIR"
 PROGRESS_ENV = "GAMEART_JOB_PROGRESS"
 
@@ -131,7 +133,7 @@ def resolve_jobs_dir(argument, must_exist):
     value = argument or os.environ.get(JOBS_DIR_ENV)
     if not value:
         raise JobError(f"No jobs directory: pass --jobs-dir or set {JOBS_DIR_ENV}")
-    path = Path(value).resolve()
+    path = Path(workspace.check_output_path(value)).resolve()
     if must_exist and not path.is_dir():
         raise JobError(f"Jobs directory '{path}' does not exist")
     return path

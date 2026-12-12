@@ -15,4 +15,6 @@ per-game art profile that holds every rule. It has no budgets and no style of it
   its style guide; without one, write it first (`skills/style-guide/SKILL.md`).
 - Before an asset is called finished: critique it from pictures against the game's review checklist and fix what
   fails (`skills/critique-asset/SKILL.md`). Finished means `python -m gameart signoff` exits with 0.
+- Where to work: the game's own folder and Unity project, never the toolkit folder, its Unity test project or
+  the test assets (`skills/toolbox/SKILL.md`, section "Where to work").
 - Tests: `uv run pytest` (see `README.md` for the variables that enable the Blender and glTF tests).

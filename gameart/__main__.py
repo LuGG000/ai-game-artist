@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from gameart import gltf, jobs, signoff, tools
+from gameart import gltf, jobs, signoff, tools, workspace
 from gameart import profile as profiles
 from gameart import review
 
@@ -40,7 +40,7 @@ def judge(args, document, asset=None):
 def write_json(document, output=None):
     text = json.dumps(document, indent=2) + "\n"
     if output:
-        Path(output).write_text(text, encoding="utf-8")
+        Path(workspace.check_output_path(output)).write_text(text, encoding="utf-8")
     else:
         sys.stdout.write(text)
 
@@ -153,7 +153,7 @@ def main(argv=None):
         return args.run(args)
     except (
         profiles.ProfileError, gltf.GltfError, review.ReviewError, jobs.JobError, tools.ToolsError,
-        signoff.SignoffError,
+        signoff.SignoffError, workspace.WorkspaceError,
     ) as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_USAGE

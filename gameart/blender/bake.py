@@ -737,11 +737,11 @@ def add_command(commands):
     parser.add_argument("--max-ray-distance", type=float, help="Metres [bake.max_ray_distance]")
     parser.add_argument("--thickness-distance", type=float, help="Metres [bake.thickness_distance]")
     parser.add_argument(
-        "--textures-dir", required=True, type=cli.path_argument, help="Directory the images are written to"
+        "--textures-dir", required=True, type=cli.output_path, help="Directory the images are written to"
     )
     parser.add_argument("--material-name", help="Build a baked material with this name and assign it to the object")
-    parser.add_argument("--save", type=cli.path_argument, help="Save the .blend file here when all bakes are done")
-    parser.add_argument("--output", type=cli.path_argument, help="JSON file to write; default: one line on stdout")
+    parser.add_argument("--save", type=cli.output_path, help="Save the .blend file here when all bakes are done")
+    parser.add_argument("--output", type=cli.output_path, help="JSON file to write; default: one line on stdout")
     parser.set_defaults(run=_run_command)
 
 

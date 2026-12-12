@@ -32,7 +32,7 @@ PROGRAMS = (
 )
 DIRECTORIES = (
     ("gltf_tools_dir", "Directory with glTF-Transform installed (node_modules)"),
-    ("unity_project", "Unity project the Unity CLI commands work on"),
+    ("unity_project", "Unity test project of the toolkit; games use their own (settings engine.unity_project)"),
     ("jobs_dir", "Directory for detached jobs (python -m gameart job)"),
 )
 SETTINGS = (("blender_mcp_port", "Port of the Blender MCP add-on", int),)
