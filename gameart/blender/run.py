@@ -26,6 +26,7 @@ Each command lives in the module that implements it; `run.py -- <command> --help
     rig-build          Create the armature of a mesh from a bones list or a Rigify metarig (rig.py)
     rig-check          Measure the bones and the weights of a rig (rig.py)
     rig-pose-test      Deform a mesh in test poses and measure the result (rig.py)
+    sculpt             Shape a mesh with brush strokes written in a JSON file (sculpt.py)
     sockets            List the sockets of an asset (sockets.py)
     texture-check      Measure texture images for PBR value ranges and judge them by a profile (textures.py)
     tile-bake          Bake a material to a tileable texture set on a plane (tiling.py)
@@ -62,6 +63,7 @@ from gameart.blender import pivot  # noqa: E402
 from gameart.blender import reference  # noqa: E402
 from gameart.blender import retopo  # noqa: E402
 from gameart.blender import rig  # noqa: E402
+from gameart.blender import sculpt  # noqa: E402
 from gameart.blender import sockets  # noqa: E402
 from gameart.blender import textures  # noqa: E402
 from gameart.blender import tiling  # noqa: E402
@@ -82,6 +84,7 @@ COMMAND_MODULES = (
     reference,
     retopo,
     rig,
+    sculpt,
     sockets,
     textures,
     tiling,

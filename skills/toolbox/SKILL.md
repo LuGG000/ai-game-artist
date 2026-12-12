@@ -61,6 +61,7 @@ MCP servers in a running session.
 | Model a hard-surface object with the shape building blocks (optional; free bpy is as welcome) | `model-shapes` |
 | Organic shapes, painted or stylised textures, built from functions | `organic-and-painted` |
 | A creature, character or other organic form from a library or the generator | `source-organic` |
+| Correct a form with sculpt brush strokes (draw, smooth, grab, crease, symmetry) | `sculpt-and-brush` |
 | Critique an asset from pictures, sign it off | `critique-asset` |
 | Shaded review pictures, with something for metal to reflect | `run.py look`, `unity command art review --environment studio` |
 | Measure the colour shares of the visible surface against the game's palette | `run.py palette`, `docs/palette.md` |
@@ -99,6 +100,6 @@ task is work on the toolkit itself, and then set `GAMEART_DEV=1`. Do not change 
   build. A game can ask for the second one (`review.independent`).
 - An asset is finished when `python -m gameart signoff` exits with 0: every source has a passed report and the
   game's review checklist is answered from pictures for every stage (`critique-asset`).
-- What the tools cannot do: use a sculpt or paint brush (shape and colour that can be described as a function
-  of position are possible, `organic-and-painted`), author animation clips, judge how an asset looks. Say so
+- What the tools cannot do: paint with a brush, sculpt by hand (strokes as data are possible, `sculpt-and-brush`;
+  shape and colour as a function of position, `organic-and-painted`), author animation clips, judge how an asset looks. Say so
   instead of improvising when a task needs one of these.

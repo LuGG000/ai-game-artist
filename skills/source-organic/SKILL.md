@@ -22,7 +22,7 @@ result is a dense, untextured-for-the-game mesh: it still goes through the whole
    ground. Name it as the profile's class pattern asks. Save the file in the game's own folder.
 4. **Look and measure.** `mcp__blender__look` from several sides, then `measure` and `diagnose`. Typical defects of
    sourced meshes: holes, loose parts, doubled faces, flipped normals, many materials, huge textures.
-5. **Correct the form** where it misses the style guide: `sculpt-and-brush` when it exists, otherwise `bpy` by hand
+5. **Correct the form** where it misses the style guide: `sculpt-and-brush`, or `bpy` by hand
    (proportional edit, shrinkwrap, lattice, mirror). Pictures decide, as in `critique-asset`.
 6. **Retopology**: `retopology` skill to the budget of the profile, with `shrinkwrap` and `transfer-normals` so the
    low-poly keeps the shape. Keep the dense mesh as the high-poly of the bake.
