@@ -14,7 +14,7 @@ dev = ["pytest>=8", "jsonschema>=4"]
 # The package is installed into the project environment (editable), so that
 # `uv run --project <this folder> python -m gameart` works from any working directory.
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
