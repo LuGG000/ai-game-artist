@@ -6,6 +6,45 @@ build in Blender, check with numbers, bake, export glTF, import into Unity, revi
 No limit is built in. Triangle budgets, texture sizes, naming and every other rule come from a per-game
 profile; without a profile the validators only measure.
 
+## Quick start
+
+You need an AI agent that can run shell commands and read skills (this repository is a Claude Code plugin; other
+agents read `AGENTS.md`), plus the programs below. Nothing is expected on `PATH`: you tell the toolkit where they are.
+
+| Program | Needed for | Where |
+|---|---|---|
+| [uv](https://docs.astral.sh/uv/) | Running the toolkit (Python 3.11+ is fetched by uv) | required |
+| [Blender](https://www.blender.org/download/) 5.3 | Modelling, UVs, baking, rigging, export | required for everything in `gameart/blender/` |
+| [glTF-Validator](https://github.com/KhronosGroup/glTF-Validator/releases) | Checking exported `.glb` files | optional |
+| [gltfpack](https://github.com/zeux/meshoptimizer/releases) and [glTF-Transform](https://gltf-transform.dev/) | Mesh optimisation and file inspection | optional |
+| Unity 6 (6000.3) | Importing, measuring and reviewing in-engine | optional |
+| [MCP for Blender](https://github.com/LuGG000/mcp-for-blender) | Letting the agent drive a live Blender window | optional; run `uvx mcp-for-blender setup` |
+
+```
+git clone https://github.com/LuGG000/ai-game-artist.git
+cd ai-game-artist
+uv sync
+uv run python -m gameart tools --init --blender "<path to blender executable>" --gltf-validator "<path to gltf_validator>"
+uv run python -m gameart tools
+```
+
+`tools --init` writes the paths once per machine; `tools` then lists the programs it found with their versions.
+Add `--gltfpack`, `--gltf-tools-dir` and `--unity` for the optional programs, `tools --help` lists all of them.
+Without Blender the glTF measuring, the profile evaluation and the review sheet still work.
+
+To try the whole loop on one asset, run the crate example (see "Crate example" below) or
+`examples/power_cell/run_loop.sh`, which builds, bakes, checks and exports an asset in one go.
+
+To use the skills and the `3d-artist` agent in Claude Code:
+
+```
+claude plugin marketplace add LuGG000/ai-game-artist
+claude plugin install game-art@ai-game-artist
+```
+
+Then ask the agent for an asset; it starts with the `toolbox` skill. Every budget and style rule of your game goes
+in an art profile that you write with the agent (`skills/create-art-profile/SKILL.md`, `docs/profiles.md`).
+
 ## Layout
 
 | Path | Content |
@@ -40,7 +79,8 @@ command line prefix that runs `python -m gameart` from any folder (`invoke`, nor
 on its path.
 
 The repository is also a Claude Code plugin (`.claude-plugin/`): `claude plugin marketplace add <this folder>`,
-then `claude plugin install game-art@ai-game-artist`. It makes the skills and the `3d-artist` agent
+then `claude plugin install game-art@ai-game-artist` (`claude plugin marketplace add LuGG000/ai-game-artist` works
+without a checkout). It makes the skills and the `3d-artist` agent
 (`agents/3d-artist.md`) available in every session. Other agents read `AGENTS.md`.
 
 ## Skills
@@ -266,8 +306,8 @@ file in the Editor's environment to include the import test that uses a real mod
 
 ## Requirements
 
-Blender 5.3, Unity 6 with the Pipeline package and glTFast, glTF-Validator. Paths are passed in, nothing is
-expected on `PATH`.
+Blender 5.3, uv, and optionally Unity 6 with the Pipeline package and glTFast, glTF-Validator, gltfpack and
+glTF-Transform (see Quick start). Paths are passed in, nothing is expected on `PATH`.
 
 ## Tests
 

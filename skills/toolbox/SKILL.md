@@ -81,8 +81,8 @@ MCP servers in a running session.
 
 ## Where to work
 
-The toolkit folder, its Unity test project (`unity_project` of the machine file) and the test assets under
-`C:\ai-game-artist\assets` are tools and test data, not a place to work in. Put the model scripts, `.blend`
+The toolkit folder, its Unity test project (`unity_project` of the machine file) and the test assets (the assets folder next to the
+toolkit folder, if the machine has one) are tools and test data, not a place to work in. Put the model scripts, `.blend`
 files, textures, exports, jobs, reports and the art profile in the game's own folder, and import into the game's
 own Unity project (`engine.unity_project` of its profile, see `docs/settings.md`); never into the test project.
 Commands that write refuse a path inside the reserved folders (`gameart/workspace.py`). Write there only when the
