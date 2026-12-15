@@ -18,7 +18,7 @@ agents read `AGENTS.md`), plus the programs below. Nothing is expected on `PATH`
 | [glTF-Validator](https://github.com/KhronosGroup/glTF-Validator/releases) | Checking exported `.glb` files | optional |
 | [gltfpack](https://github.com/zeux/meshoptimizer/releases) and [glTF-Transform](https://gltf-transform.dev/) | Mesh optimisation and file inspection | optional |
 | Unity 6 (6000.3) | Importing, measuring and reviewing in-engine | optional |
-| [MCP for Blender](https://github.com/LuGG000/mcp-for-blender) | Letting the agent drive a live Blender window | optional; run `uvx mcp-for-blender setup` |
+| [MCP for Blender](https://github.com/LuGG000/mcp-for-blender) | Letting the agent drive a live Blender window | optional; the fork's version, see its README (`uvx --from git+https://github.com/LuGG000/mcp-for-blender mcp-for-blender install-addon`) |
 
 ```
 git clone https://github.com/LuGG000/ai-game-artist.git
